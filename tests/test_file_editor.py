@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for robust file editing primitive."""
+"""Unit tests for robust file editing primitive.
+
+Pipeline: run by `python3 -m pytest tests`; covers harness2.substrate.tools.file_editor.
+"""
 
 import shutil
 import tempfile
@@ -29,7 +32,9 @@ from harness2.substrate.tools.file_editor import (
 
 
 class TestFileEditor(unittest.TestCase):
+    """Tests for the uniqueness-checked file editor."""
     def setUp(self) -> None:
+        """Write a sample Python file with two functions into a temp directory."""
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="file_editor_test_"))
         self.py_file = self.tmp_dir / "sample.py"
         self.py_file.write_text(
@@ -43,9 +48,11 @@ class TestFileEditor(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
+        """Remove the temporary directory."""
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_unique_replacement_success(self) -> None:
+        """A unique target is replaced."""
         res = replace_file_content(
             self.py_file,
             target_content="def foo():\n    value = 1\n    return value",
@@ -58,6 +65,7 @@ class TestFileEditor(unittest.TestCase):
 
     def test_ambiguous_target_error(self) -> None:
         # "    value = 1" appears twice
+        """A target that occurs twice is rejected."""
         with self.assertRaises(AmbiguousTargetError):
             replace_file_content(
                 self.py_file,
@@ -71,6 +79,7 @@ class TestFileEditor(unittest.TestCase):
 
     def test_scoped_replacement_disambiguation(self) -> None:
         # Using start_line and end_line to disambiguate the first occurrence
+        """start_line and end_line select one of several matches."""
         res = replace_file_content(
             self.py_file,
             target_content="    value = 1\n",
@@ -85,6 +94,7 @@ class TestFileEditor(unittest.TestCase):
         self.assertIn("def bar():\n    value = 1", content)
 
     def test_target_not_found(self) -> None:
+        """A missing target is rejected."""
         with self.assertRaises(TargetNotFoundError):
             replace_file_content(
                 self.py_file,
@@ -94,6 +104,7 @@ class TestFileEditor(unittest.TestCase):
 
     def test_syntax_validation_and_rollback(self) -> None:
         # Proposed replacement creates a syntax error in Python
+        """An edit that breaks Python syntax is rolled back."""
         original_content = self.py_file.read_text(encoding="utf-8")
         with self.assertRaises(SyntaxValidationError):
             replace_file_content(
@@ -106,6 +117,7 @@ class TestFileEditor(unittest.TestCase):
         self.assertEqual(self.py_file.read_text(encoding="utf-8"), original_content)
 
     def test_allow_multiple_replacement(self) -> None:
+        """allow_multiple replaces every occurrence."""
         res = replace_file_content(
             self.py_file,
             target_content="    value = 1\n",

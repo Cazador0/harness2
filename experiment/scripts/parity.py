@@ -6,6 +6,9 @@ Compared, per k: the demo summary; every execution's answer; each selection's ch
 label, anonymous id map, reasoning and experience; each mode's ledger (R, P and the exact
 rollout and session labels in order); harness fingerprints; and every library file
 (INDEX.md, EXPERIENCE.md, adopted harness trees). Absolute paths are normalised.
+
+Pipeline: a developer check, run by hand or in CI next to `dune test`. It shells out to
+`harness2-demo` and to the OCaml `harness2_ml` binary; nothing imports it.
 """
 
 import argparse
@@ -30,12 +33,14 @@ LEDGER_KEYS = ("R", "expected_R", "P", "expected_P", "rollouts", "sessions")
 
 
 def run(cmd, cwd):
+    """Run a command in cwd and exit with its output if it fails."""
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
     if p.returncode != 0:
         sys.exit(f"{cmd[0]} failed ({p.returncode}):\n{p.stdout}\n{p.stderr}")
 
 
 def files(root: Path, sub: str) -> dict[str, str]:
+    """Map every file under root/sub to its text, keyed by relative path."""
     base = root / sub
     if not base.is_dir():
         return {}
@@ -47,6 +52,7 @@ def files(root: Path, sub: str) -> dict[str, str]:
 
 
 def summaries(root: Path) -> dict[str, dict]:
+    """Load every runs/**/summary.json under root, keyed by relative path."""
     out = {}
     for path in sorted((root / "runs").rglob("summary.json")):
         s = json.loads(path.read_text())
@@ -69,10 +75,12 @@ def summaries(root: Path) -> dict[str, dict]:
 
 
 def demo_summary(root: Path) -> dict:
+    """Load the top-level demo.json written by one implementation."""
     return json.loads((root / "demo.json").read_text())
 
 
 def compare(name, a, b, problems):
+    """Append a problem line for each place a and b differ, recursing into containers."""
     if a == b:
         return
     if isinstance(a, dict) and isinstance(b, dict):
@@ -86,6 +94,7 @@ def compare(name, a, b, problems):
 
 
 def main() -> int:
+    """Run both implementations for each k and report every mismatch; return 1 on any."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--work", type=Path)

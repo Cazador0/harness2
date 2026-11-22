@@ -18,6 +18,9 @@ Everything that differs between the two agent frameworks is data on `SurfaceSpec
 caps, frontmatter rules, README seeds) plus a per-surface hooks-schema validator; the shared
 logic exists once. The edit contract is omitted-is-inherited: a proposal emits only what it
 changes.
+
+Pipeline: imported by every benchmark adapter, both substrates and most of core
+(context, library, prompts, recursion, schedule, spec).
 """
 
 from __future__ import annotations
@@ -111,11 +114,13 @@ def is_allowed(surface: SurfaceSpec, rel: str) -> bool:
 
 
 def skill_names(surface: SurfaceSpec, tree: Tree) -> list[str]:
+    """Return the skill names present in a tree, sorted."""
     rx = _rx(surface)["skill"]
     return sorted({m.group(1) for rel in tree if (m := rx.fullmatch(rel))})
 
 
 def subagent_names(surface: SurfaceSpec, tree: Tree) -> list[str]:
+    """Return the subagent names present in a tree, sorted."""
     rx = _rx(surface)["subagent"]
     return sorted({m.group(1) for rel in tree if (m := rx.fullmatch(rel))})
 
@@ -149,6 +154,7 @@ def read_tree(surface: SurfaceSpec, d: Path | str, *, rejected: list[str] | None
 
 
 def is_tree(surface: SurfaceSpec, d: Path | str) -> bool:
+    """Report whether a directory holds at least one always-on file of the surface."""
     d = Path(d)
     return d.is_dir() and any((d / a).is_file() for a in surface.always_on)
 
@@ -186,6 +192,7 @@ def write_tree(surface: SurfaceSpec, tree: Tree, dest: Path | str, *, stubs: boo
 
 
 def always_on_text(surface: SurfaceSpec, tree: Tree) -> str:
+    """Join the always-on files of a tree into one text."""
     return "\n\n".join(tree.get(a, "") for a in surface.always_on)
 
 
@@ -391,6 +398,7 @@ def validate(
 
 
 def diff_summary(surface: SurfaceSpec, before: Tree, after: Tree) -> dict:
+    """Return the added, removed and modified paths between two trees."""
     added = sorted(set(after) - set(before))
     removed = sorted(set(before) - set(after))
     modified = sorted(rel for rel in set(before) & set(after) if before[rel] != after[rel])

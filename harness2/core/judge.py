@@ -16,6 +16,9 @@
 
 Nothing in the method imports this module. A judge failure is None, never a zero, and a None is
 excluded from the denominator.
+
+Pipeline: cli.judge calls `judge_one` and `write`; core.report reads the rows back
+through `Scored`. tests/test_workflow also imports it.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from .spec import BenchmarkAdapter
 
 @dataclass
 class Scored:
+    """One judged row: the selected run of one (task, mode, k) and its score."""
     task_id: str
     mode: str
     k: int
@@ -50,6 +54,7 @@ class Scored:
 
     @property
     def frac(self) -> float | None:
+        """Return the fraction of criteria passed, or None when ungraded."""
         return (self.n_passed / self.n_criteria) if self.graded else None
 
 
@@ -69,6 +74,7 @@ def judge_one(
     *,
     chosen_is_base: bool = False,
 ) -> Scored:
+    """Judge one selected run and return its row; a judge failure leaves it ungraded."""
     s = Scored(
         task_id=task_id, mode=mode, k=k, label=label, run_id=run_id, chosen_is_base=chosen_is_base
     )
@@ -144,6 +150,7 @@ def judge_selections(
 
 
 def write(rows: Sequence[Scored], path: Path | str) -> Path:
+    """Write rows as JSON to path and return the path."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(

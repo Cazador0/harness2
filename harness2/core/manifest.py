@@ -18,6 +18,9 @@ Every benchmark score represents the joint capability of a foundation model and 
 agent harness. This module enforces dual reporting: a benchmark result cannot be published
 or serialized without explicitly documenting both the model parameters and the complete
 harness specification (tool definitions, context compaction strategy, step budget, and fingerprint).
+
+Pipeline: core.report uses it to attach model and harness provenance to reports;
+tests/test_manifest covers it.
 """
 
 from __future__ import annotations

@@ -22,6 +22,9 @@ one a benchmark uses moves that benchmark's baseline.
     workspace_agents_md   JB   AGENTS.md append + .opencode/{skills,agent} + scripts
     home_dir_jinja        WB   _composed/prompt.j2 + a component map for the container agent
     workspace_config      LAB  render composition + ENV_DELTA + the opencode.json tool gate
+
+Pipeline: the jobbench, lab and workbuddy adapters construct it for the `oc` cell;
+harness2.demo, preflight and experiment/scripts/export_prompt.py also import it.
 """
 
 from __future__ import annotations
@@ -179,9 +182,11 @@ class OpencodeSubstrate:
         self._launcher = launcher
 
     def surface(self) -> SurfaceSpec:
+        """Return OPENCODE_SURFACE."""
         return OPENCODE_SURFACE
 
     def materialise(self, tree_dir: Path, spec, ctx: Mapping[str, str]) -> Install:
+        """Install a harness tree into a workspace in the spec's install mode."""
         mode = spec.install_mode
         if mode not in _OC_INSTALL_MODES:
             raise ValueError(
@@ -287,6 +292,7 @@ class OpencodeSubstrate:
     def execute(
         self, task_ref: str, install: Install, run_ids: list[str], timeout: int
     ) -> list[Path]:
+        """Run the launcher body for each run id and return the run directories."""
         if self._launcher is None:
             raise RuntimeError(
                 "OpencodeSubstrate was constructed without a launcher body; the benchmark "
@@ -300,6 +306,7 @@ class OpencodeSubstrate:
     def read_trajectory(
         self, stream_path: Path, *, obs_trunc: int, max_chars: int, args_trunc: int = 400
     ) -> str:
+        """Render an opencode event stream as text for the proposer."""
         return render_events(
             Path(stream_path), obs_trunc=obs_trunc, max_chars=max_chars, args_trunc=args_trunc
         )

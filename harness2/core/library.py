@@ -21,6 +21,9 @@
 `<mode>` is the on-disk recursion token, `agg` or `seq`. Retrieval is by construction: a
 domain's directory only ever holds same-domain entries. The whole tree is carried, never a
 summary. Roots are scoped per run and mode, so each sweep starts every domain empty.
+
+Pipeline: core.schedule reads and writes the library between tasks of a domain;
+cli._common and tests/test_workflow import it for paths.
 """
 
 from __future__ import annotations
@@ -37,10 +40,12 @@ from .tree import SurfaceSpec
 
 
 def slug(task_id: str) -> str:
+    """Turn a task id into a directory name by replacing '/' with '__'."""
     return task_id.replace("/", "__")
 
 
 def has_experience(experience: dict | None) -> bool:
+    """Report whether an experience dict has non-empty cue, lesson and evidence strings."""
     return isinstance(experience, dict) and all(
         isinstance(experience.get(key), str) and experience[key].strip()
         for key in ("cue", "lesson", "evidence")
@@ -64,16 +69,20 @@ class Library:
 
     @property
     def dir(self) -> Path:
+        """Return this domain's library directory."""
         return Path(self.root) / domain_dir(self.domain)
 
     @property
     def index(self) -> Path:
+        """Return the domain's INDEX.md path."""
         return self.dir / "INDEX.md"
 
     def entry_dir(self, task_id: str) -> Path:
+        """Return the library directory of one task's entry."""
         return self.dir / "harnesses" / slug(task_id)
 
     def exists(self) -> bool:
+        """Report whether the domain's INDEX.md exists."""
         return self.index.is_file()
 
     def context_dir(self) -> Path | None:
@@ -81,10 +90,12 @@ class Library:
         return self.dir if self.exists() and any(self.dir.rglob("EXPERIENCE.md")) else None
 
     def entries(self) -> list[str]:
+        """Return the slugs of every stored entry, sorted."""
         d = self.dir / "harnesses"
         return sorted(p.name for p in d.iterdir() if p.is_dir()) if d.is_dir() else []
 
     def tree_of(self, task_id: str) -> harness_tree.Tree:
+        """Read the adopted harness tree stored for a task."""
         return harness_tree.read_tree(self.surface, self.entry_dir(task_id) / "harness")
 
     def forget(self, task_ids: Sequence[str]) -> None:

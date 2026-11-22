@@ -14,6 +14,9 @@
 
 """Check one installed benchmark before running adaptation and judging."""
 
+# Pipeline: console script `harness2-check`, also reached through
+# scripts/check_setup.py. It calls harness2.preflight via cli._common.
+
 from __future__ import annotations
 
 import argparse
@@ -23,6 +26,7 @@ from harness2.preflight import check
 
 
 def main(argv=None):
+    """Run the readiness checks for one benchmark and return the exit code."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--bench", choices=("jb", "lab", "wb"), required=True)
     p.add_argument("--subset", choices=("office", "web", "code"))

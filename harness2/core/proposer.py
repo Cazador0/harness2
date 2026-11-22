@@ -16,6 +16,9 @@
 
 OpenCode reads output/answer.md or the final message; the Claude CLI reads the
 final message. Prompts use stdin, and empty replies raise an error.
+
+Pipeline: core.recursion, core.selection and core.schedule run improver sessions through
+`Proposer`; cli.run_sweep builds it and harness2.demo subclasses it.
 """
 
 from __future__ import annotations
@@ -103,6 +106,7 @@ class Proposer:
             raise ValueError("Set HARNESS2_IMPROVER_MODEL before starting model sessions")
 
     def env(self) -> dict[str, str]:
+        """Return the session environment with dropped keys removed and CLI settings added."""
         e = {k: v for k, v in os.environ.items() if k not in _DROP_ENV}
         if self.spec.kind == "claude_cli":
             e.update(

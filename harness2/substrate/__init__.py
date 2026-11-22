@@ -16,6 +16,9 @@
 
 `OpencodeSubstrate` carries OPENCODE_SURFACE and three install modes; `CodexSubstrate`
 carries CODEX_SURFACE and one. Benchmark adapters supply the launcher body.
+
+Pipeline: harness2.benchmarks.workbuddy imports the two substrates from here; the other
+adapters import the submodules directly.
 """
 
 from .base import Install, Launcher, RunRequest, Substrate

@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Benchmark dependency and runtime readiness checks."""
+"""Benchmark dependency and runtime readiness checks.
+
+Pipeline: cli.check and cli.run_sweep call `check` before any rollout is spent.
+"""
 
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ from .substrate.opencode import OpencodeSubstrate
 
 
 def check(adapter, *, judge=False) -> list[str]:
+    """Return a list of problems that would stop the adapter from running; empty means ready."""
     missing = missing_runners()
     if missing:
         return [missing]

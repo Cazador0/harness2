@@ -17,6 +17,9 @@
 Completion is recorded explicitly by the code that observed the run return; presence of output
 is not enough. The marker also fingerprints the harness that produced the rollout, so a rollout
 from a different configuration is never reused.
+
+Pipeline: the three benchmark adapters, both substrates and core.schedule read and write
+the marker to decide whether a rollout can be reused.
 """
 
 from __future__ import annotations
@@ -82,6 +85,7 @@ def mark_complete(
 
 
 def read_mark(where: Path) -> dict | None:
+    """Return the completion marker stored in a directory, or None when absent or unreadable."""
     try:
         return json.loads((Path(where) / MARK).read_text())
     except Exception:

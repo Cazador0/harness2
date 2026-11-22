@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Choose an existing anonymized final output, then reflect on its refinement evidence."""
+"""Choose an existing anonymized final output, then reflect on its refinement evidence.
+
+Pipeline: core.schedule calls it after recursion finishes; harness2.benchmarks.workbuddy
+imports it for the selector's view of WB outputs.
+"""
 
 from __future__ import annotations
 
@@ -45,6 +49,7 @@ def order_graded_first(items: Sequence[_T], graded: Callable[[_T], bool]) -> lis
 
 @dataclass
 class Selection:
+    """The selector's pick for one (task, mode, k) and its reflection."""
     task_id: str
     mode: str
     k: int
@@ -65,6 +70,7 @@ class Selection:
     evidence: str = "deliverable"
 
     def to_dict(self) -> dict:
+        """Return every field as a dict."""
         return {k: v for k, v in self.__dict__.items()}
 
 

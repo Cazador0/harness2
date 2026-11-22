@@ -16,6 +16,9 @@
 
 The conventions are defined here once, because run_sweep writes them and
 judge/report read them back.
+
+Pipeline: imported by cli.check, cli.judge, cli.report and cli.run_sweep. It is the one
+place that maps `--bench` names to adapter classes.
 """
 
 from __future__ import annotations
@@ -109,6 +112,7 @@ def add_cell_args(p: argparse._ActionsContainer) -> None:
 
 
 def add_modes_arg(p: argparse._ActionsContainer) -> None:
+    """Add the shared --mode/--modes option to a parser."""
     p.add_argument("--mode", "--modes", dest="modes", default=MODES_DEFAULT, help=MODES_HELP)
 
 

@@ -1,3 +1,6 @@
+(** The fixed per-mode budget: R = 4k rollouts and P = 3k sessions as a plan and a ledger
+    (Python: core/ledger.py). Recursion uses it; see budget.mli. *)
+
 type kind = Rollout | Session
 type plan = { mode : Spec.mode; k : int; rollouts : string list; sessions : string list }
 

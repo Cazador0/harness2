@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Task discovery and optional user-created partitions; no bundled task lists."""
+"""Task discovery and optional user-created partitions; no bundled task lists.
+
+Pipeline: imported by the jobbench, lab and workbuddy adapters for task lists, and by
+scripts/split_tasks.py to write split files.
+"""
 
 from __future__ import annotations
 
@@ -60,6 +64,7 @@ def discover(bench: str, subset: str | None = None) -> dict[str, str]:
 
 
 def select(tasks: dict[str, str], split: str, path: Path | None, *, benchmark: str) -> list[str]:
+    """Return the task ids of one split, reading the split file when one is given."""
     if split not in ("all", "train", "test"):
         raise ValueError(f"Unknown split {split!r}; use all, train, or test")
     if path is None:

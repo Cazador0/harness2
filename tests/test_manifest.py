@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for decoupled Model and Harness benchmark reporting."""
+"""Unit tests for decoupled Model and Harness benchmark reporting.
+
+Pipeline: run by `python3 -m pytest tests`; covers harness2.core.manifest and the
+manifest path in core.report.
+"""
 
 import json
 import unittest
@@ -28,7 +32,9 @@ from harness2.core.report import Summary, create_manifest
 
 
 class TestManifestDecoupling(unittest.TestCase):
+    """Tests for the model and harness manifest."""
     def setUp(self) -> None:
+        """Build a sample ModelSpec and HarnessSpec."""
         self.model = ModelSpec(
             model_id="gemini-3.5-flash",
             provider="google",
@@ -67,12 +73,14 @@ class TestManifestDecoupling(unittest.TestCase):
         )
 
     def test_model_spec_validation(self) -> None:
+        """An empty model_id or provider raises ValueError."""
         with self.assertRaises(ValueError):
             ModelSpec(model_id="", provider="google")
         with self.assertRaises(ValueError):
             ModelSpec(model_id="gemini", provider="")
 
     def test_harness_fingerprint_deterministic(self) -> None:
+        """The fingerprint is stable and changes when a tool changes."""
         fp1 = self.harness.compute_fingerprint()
         fp2 = self.harness.compute_fingerprint()
         self.assertEqual(fp1, fp2)
@@ -90,6 +98,7 @@ class TestManifestDecoupling(unittest.TestCase):
         self.assertNotEqual(fp1, modified_harness.fingerprint)
 
     def test_manifest_roundtrip_serialization(self) -> None:
+        """A manifest round-trips through its dict form."""
         manifest = BenchmarkManifest(
             benchmark_name="SWE-bench Verified",
             benchmark_version="1.0.0",
@@ -117,6 +126,7 @@ class TestManifestDecoupling(unittest.TestCase):
         self.assertEqual(reconstructed.score, manifest.score)
 
     def test_manifest_markdown_rendering(self) -> None:
+        """The markdown rendering names both model and harness."""
         manifest = BenchmarkManifest(
             benchmark_name="JobBench",
             benchmark_version="1.2.0",
@@ -135,6 +145,7 @@ class TestManifestDecoupling(unittest.TestCase):
         self.assertIn("Score: 68.50%", md)
 
     def test_create_manifest_from_summary(self) -> None:
+        """A manifest can be built from a report summary."""
         summary = Summary(
             mode="agg",
             k=2,

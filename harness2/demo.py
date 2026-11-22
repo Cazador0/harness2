@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A deterministic local adapter for exercising the real adaptation workflow."""
+"""A deterministic local adapter for exercising the real adaptation workflow.
+
+Pipeline: cli.demo runs it as `harness2-demo`; tests/test_workflow and
+experiment/scripts/parity.py use the same adapter as a fixture.
+"""
 
 from __future__ import annotations
 
@@ -39,6 +43,7 @@ print(f'Total: {total:.2f}')
 
 
 class DemoAdapter:
+    """A two-task accounting benchmark whose executor runs scripts/summarize.py locally."""
     def __init__(self, root: Path):
         self.root = root
         self.substrate = OpencodeSubstrate()
@@ -65,27 +70,34 @@ class DemoAdapter:
             (source / "ledger.csv").write_text("amount\n" + amounts, encoding="utf-8")
 
     def tasks(self, split: str = "all") -> list[str]:
+        """Return the two demo task ids."""
         return ["ledger-1", "ledger-2"]
 
     def domain_of(self, task_id: str) -> str:
+        """Return the single demo domain, 'accounting'."""
         return "accounting"
 
     def task_prompt(self, task_id: str) -> str:
+        """Return the fixed demo task prompt."""
         return "Sum every signed amount in ledger.csv. Return Total: with two decimal places."
 
     def task_files(self, task_id: str) -> Path:
+        """Return the task's source directory."""
         return self.root / "sources" / task_id
 
     def base_harness(self) -> Path:
+        """Return the demo base harness directory."""
         return self.root / "base"
 
     def validate_tree(self, harness: tree.Tree) -> None:
+        """Raise ValueError unless the tree contains scripts/summarize.py."""
         if "scripts/summarize.py" not in harness:
             raise ValueError("The local executor requires scripts/summarize.py")
 
     def execute(
         self, task_id: str, harness_dir: Path | None, run_id: str, *, timeout: int | None = None
     ) -> Path:
+        """Run the harness script on the task locally and return the run directory."""
         self.execution_count += 1
         run_dir = self.root / "executions" / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -105,15 +117,19 @@ class DemoAdapter:
         return run_dir
 
     def delivered(self, run_dir: Path) -> bool:
+        """Report whether the run wrote answer.txt."""
         return (run_dir / "answer.txt").is_file()
 
     def trajectory(self, run_dir: Path, *, obs_trunc: int) -> str:
+        """Return the run's trajectory.md text."""
         return (run_dir / "trajectory.md").read_text(encoding="utf-8")
 
     def deliverable_text(self, run_dir: Path) -> str:
+        """Return the run's answer.txt text."""
         return (run_dir / "answer.txt").read_text(encoding="utf-8")
 
     def deliverable_files(self, run_dir: Path) -> dict[str, str]:
+        """Return the run's deliverables keyed by file name."""
         return {"answer.txt": self.deliverable_text(run_dir)}
 
 
@@ -121,6 +137,7 @@ class DemoProposer(Proposer):
     """Scripted edits and selection; no model service or benchmark judge is used."""
 
     def call(self, mission, context_dir, label, **kwargs) -> Reply:
+        """Answer one stage with a deterministic edit or pick, without a model."""
         context = Path(context_dir)
         workspace = None
         if label.startswith("select."):

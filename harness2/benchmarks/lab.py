@@ -16,6 +16,9 @@
 
 Upstream tools run in subprocesses under `config.LAB_PYTHON`.
 `_task_json` strips grading criteria before exposing task data to the improver.
+
+Pipeline: harness2.cli._common builds `LabAdapter` for `--bench lab`; core.schedule
+drives it through the BenchmarkAdapter seam in core.spec.
 """
 
 from __future__ import annotations
@@ -534,12 +537,15 @@ class LabAdapter:
         self._deliverables: dict[str, dict[str, str]] = {}
 
     def tasks(self, split: str = "all") -> list[str]:
+        """Return the task ids in the requested split."""
         return select(discover("lab"), split, self.split_file, benchmark="lab")
 
     def domain_of(self, task_id: str) -> str:
+        """Return the domain prefix of a task id."""
         return task_id.split("/", 1)[0]
 
     def reference_domain_order(self) -> list[str]:
+        """Return every LAB domain in sorted order."""
         return sorted(set(discover("lab").values()))
 
     def prompts_for(self, task_id: str) -> BenchPrompts:
@@ -588,6 +594,7 @@ class LabAdapter:
     def execute(
         self, task_id: str, harness_dir: Path | None, run_id: str, *, timeout: int | None = None
     ) -> Path:
+        """Run one rollout under a harness and return its run directory; reuse a complete one."""
         out = self._run_dir(run_id)
         if RM.is_complete(out, harness_dir=harness_dir) and self.artifacts_intact(out):
             self._check_tool_gate(out)
@@ -746,6 +753,7 @@ class LabAdapter:
         return RM.fingerprint(Path(run_dir) / "output") if self.delivered(run_dir) else None
 
     def artifacts_intact(self, run_dir: Path) -> bool:
+        """Report whether a finished run still has metrics.json and the files its marker names."""
         marker = RM.read_mark(run_dir) or {}
         return (
             (run_dir / "metrics.json").is_file()
@@ -754,6 +762,7 @@ class LabAdapter:
         )
 
     def delivered(self, run_dir: Path) -> bool:
+        """Report whether the run wrote at least one file under output/."""
         output_dir = Path(run_dir) / "output"
         return any(path.is_file() for path in output_dir.rglob("*"))
 
@@ -808,6 +817,7 @@ class LabAdapter:
         )
 
     def deliverable_images(self, run_dir: Path) -> list[Path]:
+        """Return the image files a run wrote under output/ or workspace/output/."""
         exts = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
         for sub in ("output", "workspace/output"):
             d = Path(run_dir) / sub

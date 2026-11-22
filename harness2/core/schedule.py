@@ -16,6 +16,9 @@
 
 `ns()` is the only function that builds a run namespace; `Namespace` is the only thing that
 globs over one. Scheme: <bench>-<substrate>-<mode><k>[-s<seed>][-<tag>].
+
+Pipeline: the driver. cli.run_sweep, cli.demo, cli.report, cli._common and core.report
+import it; it calls core.recursion, core.selection and core.library.
 """
 
 from __future__ import annotations
@@ -96,9 +99,11 @@ class Namespace:
         return ns(self.benchmark, self.substrate, self.mode, self.k, seed=self.seed, tag=self.tag)
 
     def run_id(self, task_id: str, label: str) -> str:
+        """Return the run id of one labelled rollout of a task."""
         return f"{self}/{task_id}/{label}"
 
     def task_dir(self, root: Path, task_id: str) -> Path:
+        """Return a task's directory under root for this namespace."""
         return Path(root) / str(self) / task_id.replace("/", "__")
 
     @classmethod
@@ -111,6 +116,7 @@ class Namespace:
 def ns(
     benchmark: str, substrate: str, mode: str, k: int, *, seed: int | None = None, tag: str = ""
 ) -> str:
+    """Build the run namespace string for one (benchmark, substrate, mode, k) cell."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; the method has exactly two: {MODES}")
     if not substrate:
@@ -238,6 +244,7 @@ def _restore_libraries(
 
 @dataclass
 class TaskResult:
+    """The outcome of one task in a sweep: its modes, selections and status."""
     task_id: str
     domain: str
     k: int
@@ -249,6 +256,7 @@ class TaskResult:
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
+        """Return the result as a JSON-ready dict."""
         return {
             "task_id": self.task_id,
             "domain": self.domain,

@@ -17,6 +17,9 @@
 Evaluates coding agent configurations across multiple dimensions (accuracy vs. cost-per-pass
 vs. latency) to expose the 'Harness Tax': situations where heavy scaffolding drastically
 inflates token consumption and inference cost for negligible accuracy gains.
+
+Pipeline: an analysis helper outside the adaptation loop. Only tests/test_pareto imports
+it today.
 """
 
 from __future__ import annotations

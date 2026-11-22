@@ -16,4 +16,8 @@
 
 Per-task harness adaptation over a c1..c8 component tree, two recursion modes at an identical
 budget, blind answer-free selection, and a per-domain experience library.
+
+Pipeline: core.schedule is the entry the CLIs call (cli.run_sweep, cli.demo,
+cli.report); the benchmark adapters and substrates import core.spec, core.tree and
+core.runmark.
 """

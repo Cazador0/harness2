@@ -4,6 +4,10 @@ The OCaml port calls this when Prompts.source is Python_export, so model-backed 
 OCaml see the same prompt text as the Python release without re-typing it.
 
     python3 experiment/scripts/export_prompt.py --work "..." propose INV 2 1 none
+
+Pipeline: a standalone subprocess target. experiment/src/prompts.ml runs it; nothing in
+the Python package imports it. It imports harness2.core.prompts, spec and the opencode
+substrate.
 """
 
 import argparse
@@ -18,6 +22,7 @@ from harness2.substrate.opencode import OPENCODE_SURFACE  # noqa: E402
 
 
 def main() -> int:
+    """Print the requested stage prompt for the OCaml port and return the exit code."""
     p = argparse.ArgumentParser()
     p.add_argument("--work", required=True)
     p.add_argument("stage")

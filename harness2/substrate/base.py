@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""The Substrate interface: what an agent framework owns, benchmark-free."""
+"""The Substrate interface: what an agent framework owns, benchmark-free.
+
+Pipeline: both substrates implement this interface, and the three benchmark adapters
+type against it.
+"""
 
 from __future__ import annotations
 

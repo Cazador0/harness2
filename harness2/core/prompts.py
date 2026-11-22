@@ -17,6 +17,9 @@
 The stage prompts are identical across benchmarks; only the `BenchPrompts` slots differ. The
 substrate enters exactly once per authoring prompt, as the `# WHAT YOU CAN CHANGE` surface
 block selected by the SurfaceSpec's name. No prompt here names a rubric, a score or a judge.
+
+Pipeline: core.recursion and core.selection build every stage prompt here;
+experiment/scripts/export_prompt.py renders the same prompts for the OCaml port.
 """
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+(** Evidence trees for the improver, selector and reflector, with the leak guards built in
+    (Python: core/context.py). Recursion and selection use it; see context.mli. *)
+
 open Fs
 
 type t = { root : string; layout : string }

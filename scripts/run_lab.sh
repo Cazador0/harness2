@@ -18,6 +18,8 @@
 #   bash scripts/run_lab.sh --only-domains antitrust-competition --max-tasks 1
 # Settings: SUBSTRATE=oc|cx  K=1  MODE=parallel|sequential
 # Extra arguments go to the adaptation command; --dry-run stops after it.
+# Prerequisite: `harness2-setup lab` and a .venv with harness2 installed.
+# Calls, in order: harness2-check, harness2, harness2-judge, harness2-report.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PATH="$PWD/.venv/bin:$PATH"

@@ -17,6 +17,9 @@
 Execution is a Harbor batch, not a single run: one label is one rollout-store namespace
 and one batch is one generated job YAML with n_attempts=k. Everything a model sees of a
 deliverable comes through wb_render.
+
+Pipeline: harness2.cli._common builds `WbAdapter` for `--bench wb`; core.schedule drives
+it through the BenchmarkAdapter seam in core.spec.
 """
 
 from __future__ import annotations
@@ -78,6 +81,7 @@ class Subset:
 
     @property
     def tasks_dir(self) -> Path:
+        """Return the dataset's tasks directory inside the installed workbuddy-bench."""
         return config.wb_repo() / "datasets" / self.dataset_id / "tasks"
 
 
@@ -111,6 +115,7 @@ SUBSETS: dict[str, Subset] = {
 
 
 def label_sanitize(s: str) -> str:
+    """Replace characters unsafe in a Harbor label with '-'."""
     return re.sub(r"[^A-Za-z0-9_.-]", "-", s)
 
 
@@ -132,6 +137,7 @@ def _exact_index(subset: str) -> dict[str, str]:
 
 @lru_cache(maxsize=4096)
 def resolve_task(name: str, subset: str) -> str | None:
+    """Return the canonical task id for a name in a subset, or None."""
     hit = _exact_index(subset).get(name)
     if hit is not None:
         return hit
@@ -651,6 +657,7 @@ def run_batch(
 
 
 def spec_for(subset: str, substrate: str) -> BenchSpec:
+    """Return the BenchSpec for one (subset, substrate) cell."""
     s = SUBSETS[subset]
     channel = resolve_channel_model(None, None, effort="high")
     return BenchSpec(
@@ -689,17 +696,21 @@ class WbAdapter:
         )
 
     def tasks(self, split: str = "all") -> list[str]:
+        """Return the task ids in the requested split."""
         return select(
             discover("wb", self.subset), split, self.split_file, benchmark=f"wb-{self.subset}"
         )
 
     def domain_of(self, task_id: str) -> str:
+        """Return the domain recorded for a task id."""
         return discover("wb", self.subset)[task_id]
 
     def reference_domain_order(self) -> list[str]:
+        """Return every domain of this subset in sorted order."""
         return sorted(set(discover("wb", self.subset).values()))
 
     def prompts_for(self, task_id: str) -> BenchPrompts:
+        """Return the benchmark prompt slots for a task's domain."""
         return workbuddy_prompts(self.subset, domain=self.domain_of(task_id))
 
     def task_prompt(self, task_id: str) -> str:
@@ -861,6 +872,7 @@ class WbAdapter:
         return RENDER.body_chars(Path(run_dir), self.subset) >= 200
 
     def trajectory_path(self, run_dir: Path) -> Path:
+        """Return the substrate's agent event stream inside a run directory."""
         stream = "oc-output.txt" if self.substrate.name == "oc" else "codex-output.jsonl"
         return Path(run_dir) / "agent" / stream
 
@@ -884,6 +896,7 @@ class WbAdapter:
         return RENDER.flat_text(Path(run_dir), self.subset)
 
     def deliverable_assets(self, run_dir: Path) -> list[Path]:
+        """Return the deliverable files the judge and selector may read."""
         if self.subset == "office":
             return [path for _name, path in RENDER.raw_files(Path(run_dir), self.subset)]
 

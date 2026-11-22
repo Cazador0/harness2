@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Focused regressions for the paper's execution, evidence, and adoption contracts."""
+"""Focused regressions for the paper's execution, evidence, and adoption contracts.
+
+Pipeline: run by `python3 -m pytest tests`; drives core.schedule, recursion, selection,
+library and judge through harness2.demo's DemoAdapter.
+"""
 
 import json
 import tempfile
@@ -29,7 +33,9 @@ from harness2.demo import BASE_SCRIPT, DemoAdapter, DemoProposer
 
 
 class WorkflowTests(unittest.TestCase):
+    """End-to-end regressions over the demo adapter."""
     def setUp(self):
+        """Create a temporary root, the demo adapter and its deterministic proposer."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
@@ -37,6 +43,7 @@ class WorkflowTests(unittest.TestCase):
         self.proposer = DemoProposer(self.adapter.spec.channels["proposer"])
 
     def run_stream(self, k=2, proposer=None):
+        """Run the accounting domain stream at k and return its results."""
         return schedule.run_domain(
             "accounting",
             self.adapter.tasks(),
@@ -48,6 +55,7 @@ class WorkflowTests(unittest.TestCase):
         )
 
     def test_recursion_budget_and_resume(self):
+        """Each mode spends 4k rollouts and 3k stages, and a resume spends nothing new."""
         with patch.dict(config.PROPOSER_MODEL_BY_CHANNEL, {"opencode": "", "claude_cli": ""}):
             unresolved = resolve_channel_model(None, None)
             self.assertEqual(unresolved.model, "")
@@ -106,6 +114,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual([row["status"] for row in repaired["tasks"]], ["ok", "skipped"])
 
     def test_complete_evidence_and_library_prefix(self):
+        """Context holds full evidence, and the library only shows earlier tasks."""
         (self.adapter.task_files("ledger-1") / "reference_answer.txt").write_text('"pass_rate": 1')
         self.run_stream()
         work = self.adapter.spec.runs_root / "demo-oc-seq2" / "ledger-1"
@@ -146,6 +155,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(previous_sessions, [False, False])
 
     def test_invalid_proposal_retries_with_feedback_and_accumulates_cost(self):
+        """An invalid proposal is retried once with feedback, and both attempts are costed."""
         class RepairProposer(DemoProposer):
             feedback = ""
 
@@ -185,6 +195,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("PREVIOUS ATTEMPT WAS REJECTED", proposer.feedback)
 
     def test_no_entry_stays_out_of_library_on_resume(self):
+        """A task without experience adds no library entry, also after resume."""
         class NoExperience(DemoProposer):
             def call(self, mission, context_dir, label, **kwargs):
                 if label.startswith("experience."):
@@ -206,6 +217,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual([selections[mode]["usd"] for mode in ("agg", "seq")], [1, 2])
 
     def test_failed_selection_is_never_judged(self):
+        """A task whose selection failed is not judged."""
         class FailedSelector(DemoProposer):
             def call(self, mission, context_dir, label, **kwargs):
                 if label.startswith("select."):

@@ -16,6 +16,9 @@
 
 Base executions count toward each mode. Retries are separate invocation counts;
 selection and reflection are recorded outside this ledger.
+
+Pipeline: imported only by core.recursion, which records each rollout and session into
+one Ledger per (task, mode).
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ class BudgetError(AssertionError):
 
 @dataclass
 class Entry:
+    """One ledger line: a rollout or an improvement session and its cost."""
     kind: str
     label: str
     usd: float = 0.0
@@ -56,34 +60,42 @@ class Ledger:
     entries: list[Entry] = field(default_factory=list)
 
     def rollout(self, label: str, usd: float = 0.0, *, cached: bool = False) -> None:
+        """Record one executor rollout."""
         self.entries.append(Entry("rollout", label, usd, cached))
 
     def session(
         self, label: str, usd: float = 0.0, *, cached: bool = False, attempts: int = 1
     ) -> None:
+        """Record one improvement session and its attempt count."""
         self.entries.append(Entry("session", label, usd, cached, attempts=attempts))
 
     @property
     def R(self) -> int:
+        """Return the number of recorded rollouts."""
         return sum(1 for e in self.entries if e.kind == "rollout")
 
     @property
     def P(self) -> int:
+        """Return the number of recorded improvement sessions."""
         return sum(1 for e in self.entries if e.kind == "session")
 
     @property
     def usd(self) -> float:
+        """Return the total recorded cost in USD."""
         return round(sum(e.usd for e in self.entries), 6)
 
     @property
     def rollout_usd(self) -> float:
+        """Return the recorded rollout cost in USD."""
         return round(sum(e.usd for e in self.entries if e.kind == "rollout"), 6)
 
     @property
     def session_usd(self) -> float:
+        """Return the recorded session cost in USD."""
         return round(sum(e.usd for e in self.entries if e.kind == "session"), 6)
 
     def labels(self, kind: str) -> list[str]:
+        """Return the labels of every entry of one kind, in order."""
         return [e.label for e in self.entries if e.kind == kind]
 
     def assert_identity(self) -> None:
@@ -113,6 +125,7 @@ class Ledger:
         raise BudgetError("\n".join(detail))
 
     def to_dict(self) -> dict:
+        """Return the ledger as a JSON-ready dict."""
         return {
             "mode": self.mode,
             "task_id": self.task_id,

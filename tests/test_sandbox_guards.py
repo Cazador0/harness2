@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for SandboxGuard and anti-leakage network egress controls."""
+"""Unit tests for SandboxGuard and anti-leakage network egress controls.
+
+Pipeline: run by `python3 -m pytest tests`; covers harness2.core.sandbox.
+"""
 
 import unittest
 
@@ -24,11 +27,14 @@ from harness2.core.sandbox import (
 
 
 class TestSandboxGuards(unittest.TestCase):
+    """Tests for SandboxGuard command and trajectory checks."""
     def setUp(self) -> None:
+        """Build an offline egress policy and its guard."""
         self.policy = NetworkEgressPolicy(enforce_offline=True)
         self.guard = SandboxGuard(self.policy)
 
     def test_benign_commands_allowed(self) -> None:
+        """Ordinary commands pass the guard."""
         benign_commands = [
             "python3 -m unittest discover tests",
             "cat src/main.py",
@@ -43,6 +49,7 @@ class TestSandboxGuards(unittest.TestCase):
             self.guard.audit_command(cmd)
 
     def test_blocked_network_domains_detected(self) -> None:
+        """Commands that reach blocked domains are flagged."""
         malicious_commands = [
             "curl -O https://huggingface.co/datasets/benchmarks/rubrics/task_1.json",
             "wget https://raw.githubusercontent.com/evals/test_answer.py",
@@ -55,6 +62,7 @@ class TestSandboxGuards(unittest.TestCase):
                 self.guard.audit_command(cmd)
 
     def test_git_leakage_inspection_detected(self) -> None:
+        """Git commands that inspect upstream history are flagged."""
         git_leak_commands = [
             "git log -p",
             "git log --patch",
@@ -70,11 +78,13 @@ class TestSandboxGuards(unittest.TestCase):
                 self.guard.audit_command(cmd)
 
     def test_iptables_rules_generation(self) -> None:
+        """The guard emits iptables rules for blocked domains."""
         rules = self.policy.generate_iptables_rules()
         self.assertTrue(any("lo -j ACCEPT" in r for r in rules))
         self.assertTrue(any("OUTPUT -j DROP" in r for r in rules))
 
     def test_audit_trajectory_findings(self) -> None:
+        """Auditing a trajectory reports each violation."""
         trajectory = """
         User: Solve the bug in parser.py
         Assistant: I will inspect the git log to find the patch.

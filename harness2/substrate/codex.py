@@ -18,6 +18,9 @@ Carries the c1..c8 surface (CODEX_SURFACE), the one install mode (codex_root: AG
 .agents, scripts and .codex copied to the workspace root, where `codex exec -C <ws>` finds
 them), the `codex exec` flag contract, and the codex thread-item trajectory renderer.
 Per-deployment differences are values in Install.extras, never subclasses.
+
+Pipeline: the jobbench, lab and workbuddy adapters construct it for the `cx` substrate
+cell.
 """
 
 from __future__ import annotations
@@ -115,6 +118,7 @@ class CodexSubstrate:
         self._launcher = launcher
 
     def surface(self) -> SurfaceSpec:
+        """Return CODEX_SURFACE."""
         return CODEX_SURFACE
 
     def materialise(self, tree_dir: Path, spec, ctx: Mapping[str, str]) -> Install:
@@ -187,6 +191,7 @@ class CodexSubstrate:
     def execute(
         self, task_ref: str, install: Install, run_ids: list[str], timeout: int
     ) -> list[Path]:
+        """Run the launcher body for each run id and return the run directories."""
         if self._launcher is None:
             raise RuntimeError(
                 "CodexSubstrate was constructed without a launcher body; the benchmark "
@@ -200,6 +205,7 @@ class CodexSubstrate:
     def read_trajectory(
         self, stream_path: Path, *, obs_trunc: int, max_chars: int, args_trunc: int = 2000
     ) -> str:
+        """Render a codex JSONL event stream as text for the proposer."""
         return render_events(
             Path(stream_path), obs_trunc=obs_trunc, max_chars=max_chars, args_trunc=args_trunc
         )

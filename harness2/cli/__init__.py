@@ -12,4 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Command-line adaptation, judging, and reporting."""
+"""Command-line adaptation, judging, and reporting.
+
+Pipeline: holds the console scripts listed in pyproject.toml ([project.scripts]); judge,
+report and run_sweep import the shared `_common` module from here.
+"""

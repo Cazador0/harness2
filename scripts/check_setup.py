@@ -13,7 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Compatibility entry point for harness2.cli.check."""
+"""Compatibility entry point for harness2.cli.check.
+
+Pipeline: kept for older docs and shell scripts; `harness2-check` is the console-script
+equivalent.
+"""
 
 from harness2.cli.check import main
 

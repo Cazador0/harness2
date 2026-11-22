@@ -14,6 +14,9 @@
 
 """Install a benchmark's pinned tools, runner overlays, dependencies, and data."""
 
+# Pipeline: console script `harness2-setup`, also reached through
+# scripts/setup_benchmark.py. It calls harness2.install.
+
 from __future__ import annotations
 
 import argparse
@@ -24,6 +27,7 @@ from harness2 import config, install
 
 
 def main(argv=None):
+    """Install one benchmark's pinned tools, overlays and data."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("benchmark", choices=("jb", "lab", "wb"))
     p.add_argument(

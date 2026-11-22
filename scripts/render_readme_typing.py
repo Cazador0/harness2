@@ -24,6 +24,8 @@ Commands are illustrated, not executed. Prerequisites remain in Install and
 docs/BENCHMARKS.md; clicking the animation opens the JobBench guide.
 """
 
+# Pipeline: a one-off asset generator for assets/harness2-setup.gif; nothing imports it.
+
 import argparse
 from pathlib import Path
 
@@ -43,6 +45,7 @@ COMMANDS = (
 
 
 def find_font(requested):
+    """Return the first monospace font path that exists."""
     candidates = [requested] if requested else [
         "/System/Library/Fonts/Menlo.ttc",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
@@ -55,6 +58,7 @@ def find_font(requested):
 
 
 def render_frame(font_path, command, length, cursor=True):
+    """Draw one terminal frame showing the first length characters of command."""
     canvas = Image.new("RGB", (WIDTH * SCALE, HEIGHT * SCALE), "white")
     draw = ImageDraw.Draw(canvas)
     mono = ImageFont.truetype(font_path, 20 * SCALE)
@@ -90,6 +94,7 @@ def render_frame(font_path, command, length, cursor=True):
 
 
 def main():
+    """Render the typing animation to a GIF."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font")
     parser.add_argument("--output", type=Path, default=ROOT / "assets/harness2-setup.gif")

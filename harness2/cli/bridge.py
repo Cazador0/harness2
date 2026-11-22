@@ -14,6 +14,9 @@
 
 """Serve a Responses-API endpoint on Vertex AI for the Codex executor."""
 
+# Pipeline: console script `harness2-bridge`. The Codex substrate points
+# HARNESS2_CODEX_BASE_URL at it; nothing imports it.
+
 from __future__ import annotations
 
 import argparse
@@ -62,6 +65,7 @@ def _endpoint(path: Path, host: str, port: int) -> dict:
 
 
 def main(argv=None):
+    """Parse arguments and serve the bridge until interrupted."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", default=config.SOLVER_MODEL_CX, help="Vertex model ID to serve")
     p.add_argument(

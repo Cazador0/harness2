@@ -19,6 +19,9 @@ anything else. `render`/`flat_text` are the selector's view (contents), `listing
 proposer's (names only). Binary handlers use the configured renderer interpreter when the
 local interpreter lacks openpyxl / python-pptx, and fail loudly rather than degrade a
 workbook to a stub.
+
+Pipeline: imported only by harness2.benchmarks.workbuddy, which calls it to turn WB
+deliverables into judge and selector text.
 """
 
 from __future__ import annotations

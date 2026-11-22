@@ -28,6 +28,9 @@ Output: <runs_root>/<namespace>/judged.json (judge.write format), consumed by cl
 or base_judged.json under --bases, one row per (task, base<i>).
 """
 
+# Pipeline: console script `harness2-judge`, run after run_sweep. It calls core.judge
+# and writes judged.json; cli.report imports its paths.
+
 from __future__ import annotations
 
 import argparse
@@ -148,6 +151,7 @@ def judge_bases(adapter, ns_dir: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Judge the selected runs of one namespace and return the exit code."""
     p = argparse.ArgumentParser(
         prog="harness2.cli.judge", description=__doc__, formatter_class=C.HelpFormatter
     )

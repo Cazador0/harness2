@@ -21,6 +21,9 @@ fell-back counts and improver spend come from the task summaries.
     python3 -m harness2.cli.report --bench jb --substrate oc --k 1,2
 """
 
+# Pipeline: console script `harness2-report`, run after cli.judge. It reads judged.json
+# and calls core.report.
+
 from __future__ import annotations
 
 import argparse
@@ -56,6 +59,7 @@ def _spend_and_fallbacks(ns_dir: Path, modes: tuple[str, ...], k: int) -> tuple[
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print the report for one cell and return the exit code."""
     p = argparse.ArgumentParser(
         prog="harness2.cli.report", description=__doc__, formatter_class=C.HelpFormatter
     )

@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for Pareto efficiency and Cost-per-Pass metrics."""
+"""Unit tests for Pareto efficiency and Cost-per-Pass metrics.
+
+Pipeline: run by `python3 -m pytest tests`; covers harness2.core.pareto.
+"""
 
 import unittest
 
@@ -26,8 +29,10 @@ from harness2.core.pareto import (
 
 
 class TestParetoMetrics(unittest.TestCase):
+    """Tests for cost-per-pass and Pareto metrics."""
     def setUp(self) -> None:
         # A: Efficient baseline
+        """Build four sample RunMetrics with different score and cost."""
         self.run_a = RunMetrics(
             name="Base Harness (Minimal)",
             score=50.0,
@@ -65,6 +70,7 @@ class TestParetoMetrics(unittest.TestCase):
         )
 
     def test_cost_per_pass_calculation(self) -> None:
+        """cost_per_pass is cost divided by resolved tasks."""
         self.assertEqual(self.run_a.cost_per_pass, 0.40)  # $10 / 25
         self.assertEqual(self.run_b.cost_per_pass, 0.50)  # $15 / 30
         self.assertAlmostEqual(self.run_c.cost_per_pass, 60.0 / 26, places=2)
@@ -80,6 +86,7 @@ class TestParetoMetrics(unittest.TestCase):
 
     def test_pareto_dominance(self) -> None:
         # run_a (score 50, cost 10) dominates run_d (score 45, cost 20)
+        """Dominance compares accuracy and cost correctly."""
         self.assertTrue(dominates(self.run_a, self.run_d))
         self.assertFalse(dominates(self.run_d, self.run_a))
 
@@ -88,6 +95,7 @@ class TestParetoMetrics(unittest.TestCase):
         self.assertFalse(dominates(self.run_b, self.run_a))
 
     def test_compute_pareto_frontier(self) -> None:
+        """The frontier keeps only non-dominated configurations."""
         runs = [self.run_a, self.run_b, self.run_c, self.run_d]
         frontier = compute_pareto_frontier(runs)
 
@@ -99,12 +107,14 @@ class TestParetoMetrics(unittest.TestCase):
         self.assertNotIn(self.run_d.name, frontier_names)
 
     def test_harness_tax_calculation(self) -> None:
+        """calculate_harness_tax reports score delta, cost ratio and marginal cost per point."""
         tax = calculate_harness_tax(self.run_c, self.run_a)
         self.assertEqual(tax["score_delta"], 2.0)
         self.assertEqual(tax["cost_ratio"], 6.0)  # $60 vs $10 = 6x cost
         self.assertEqual(tax["marginal_cost_per_pt"], 25.0)  # ($60-$10)/2
 
     def test_generate_pareto_report_markdown(self) -> None:
+        """The markdown report has its headings and the cost ratio."""
         runs = [self.run_a, self.run_b, self.run_c]
         report = generate_pareto_report(runs, baseline_name=self.run_a.name)
 

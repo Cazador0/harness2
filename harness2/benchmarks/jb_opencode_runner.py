@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""JobBench OpenCode launcher: stage a task workspace, run OpenCode in it, keep the artifacts."""
+"""JobBench OpenCode launcher: stage a task workspace, run OpenCode in it, keep the artifacts.
+
+Pipeline: the launcher body the JobBench adapter runs per rollout in a subprocess
+(`python -m`). No module imports it.
+"""
 
 from __future__ import annotations
 
@@ -53,6 +57,7 @@ IMPORTANT:
 
 @dataclass(frozen=True)
 class Settings:
+    """Environment-derived settings for one launcher invocation."""
     task_ids: tuple[str, ...]
     label: str
     render_dir: Path
@@ -261,6 +266,7 @@ def run_one(cfg: Settings, task_id: str) -> bool:
 
 
 def main() -> int:
+    """Stage, run and archive every task in the settings; return the exit code."""
     cfg = _settings()
     print(
         f"=== harness eval: LABEL={cfg.label} MODEL={cfg.model_id} AGENT={cfg.agent_name} ===",

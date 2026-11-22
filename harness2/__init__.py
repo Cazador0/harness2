@@ -12,4 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Harness²: Recursive Agent Harnessing for an Open World."""
+"""Harness²: Recursive Agent Harnessing for an Open World.
+
+Pipeline: the package root. Every subpackage (core, benchmarks, substrate, cli) and
+tests/test_workflow import from it, mostly `harness2.config`.
+"""

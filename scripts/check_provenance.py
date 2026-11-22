@@ -13,7 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Verify the release's runner and patch files against dependencies/ASSETS.json."""
+"""Verify the release's runner and patch files against dependencies/ASSETS.json.
+
+Pipeline: run by hand or in CI after editing third_party/; it reads
+dependencies/ASSETS.json and imports nothing from harness2.
+"""
 
 import hashlib
 import json
@@ -21,6 +25,7 @@ from pathlib import Path
 
 
 def main():
+    """Compare every file in ASSETS.json with its sha256 and exit non-zero on a mismatch."""
     root = Path(__file__).resolve().parents[1]
     try:
         expected = json.loads((root / "dependencies/ASSETS.json").read_text())

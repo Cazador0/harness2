@@ -17,6 +17,9 @@
 Enables practitioners to evaluate coding agent harnesses by replaying recent, private,
 merged internal pull requests from their own engineering organization, avoiding public
 benchmark data contamination while testing against realistic production codebases.
+
+Pipeline: an optional adapter outside the paper's three benchmarks. Only
+tests/test_golden_pr.py imports it today.
 """
 
 from __future__ import annotations
@@ -46,10 +49,12 @@ class GoldenPRTask:
     timeout_seconds: int = 300
 
     def to_dict(self) -> dict[str, Any]:
+        """Return the task as a plain dict for JSON storage."""
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GoldenPRTask:
+        """Build a task from a dict written by `to_dict`."""
         return cls(
             task_id=data["task_id"],
             title=data.get("title", ""),

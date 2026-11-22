@@ -62,6 +62,7 @@ https://github.com/user-attachments/assets/76b10548-b14b-4c8f-9aa5-a93662df4d56
 - [Results and resume](#results-and-resume)
 - [Citation](#citation)
 - [Contributing](#contributing)
+- [Repository layout](#repository-layout)
 - [License](#license)
 - [Disclaimer](#disclaimer)
 
@@ -195,6 +196,21 @@ for details; each command also supports `--help`.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Repository layout
+
+Each folder below has its own README.md with a file table.
+
+| Path | Contents |
+|---|---|
+| [`harness2/`](harness2/README.md) | Python release: [`core/`](harness2/core/README.md) method, [`benchmarks/`](harness2/benchmarks/README.md) adapters, [`substrate/`](harness2/substrate/README.md) agent frameworks, [`cli/`](harness2/cli/README.md) console scripts. |
+| [`scripts/`](scripts/README.md) | `run_*.sh` end-to-end runs, provenance check, split and setup wrappers. |
+| [`tests/`](tests/README.md) | pytest suite. |
+| [`docs/`](docs/README.md) | Setup, benchmark and experiment guides. |
+| [`experiment/`](experiment/README.md) | OCaml port of the core method and its parity check. |
+| [`third_party/`](third_party/README.md) | Derived benchmark runners, patches and upstream licenses. |
+| [`dependencies/`](dependencies/README.md) | Pins and asset hashes; setup downloads upstream clones here. |
+| [`assets/`](assets/README.md) | README figures and video. |
 
 ## License
 

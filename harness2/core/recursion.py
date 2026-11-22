@@ -16,6 +16,9 @@
 
 Each mode schedules 4k rollouts and 3k improvement stages, including shared base
 executions. Invalid proposals receive one retry before inheriting the current harness.
+
+Pipeline: core.schedule calls it once per (task, mode); it calls core.context,
+core.prompts, core.proposer and core.ledger. tests/test_workflow covers it.
 """
 
 from __future__ import annotations
@@ -57,6 +60,7 @@ class Stage:
 
 @dataclass
 class ModeResult:
+    """The outcome of one recursion mode on one task: stages, finals, errors and ledger."""
     mode: str
     task_id: str
     k: int
@@ -70,13 +74,16 @@ class ModeResult:
 
     @property
     def ok(self) -> bool:
+        """Report whether the mode produced finals without errors."""
         return bool(self.finals) and not self.errors
 
     @property
     def fell_back(self) -> list[str]:
+        """Return the labels of stages that inherited the previous harness."""
         return [s.label for s in self.stages if s.fell_back]
 
     def to_dict(self) -> dict:
+        """Return the result as a JSON-ready dict."""
         return {
             "mode": self.mode,
             "task_id": self.task_id,

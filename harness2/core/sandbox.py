@@ -17,6 +17,9 @@
 Prevents agents during benchmark sessions from escaping the sandbox, accessing remote
 repositories (e.g. GitHub, Hugging Face) to download test rubrics or solutions, or
 inspecting future git history containing benchmark test patches.
+
+Pipeline: a guard layer outside the adaptation loop. Only tests/test_sandbox_guards
+imports it today.
 """
 
 from __future__ import annotations

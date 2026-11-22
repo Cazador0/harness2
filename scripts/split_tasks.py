@@ -15,6 +15,9 @@
 
 """Optionally partition an installed benchmark, stratified by domain."""
 
+# Pipeline: writes the split file that harness2.benchmarks.tasks.select reads for
+# `--split train|test`.
+
 from __future__ import annotations
 
 import argparse
@@ -27,6 +30,7 @@ from harness2.benchmarks.tasks import discover
 
 
 def main(argv=None) -> int:
+    """Write a stratified train/test split file for one benchmark and return the exit code."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--bench", required=True, choices=("jb", "lab", "wb"))
     p.add_argument("--subset", choices=("office", "web", "code"))

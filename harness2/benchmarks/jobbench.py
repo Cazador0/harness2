@@ -16,6 +16,9 @@
 
 Rollouts are addressed by LABEL, not by run directory: the run store is dataset-addressed
 and shared by every setting, so the run_id becomes the label.
+
+Pipeline: harness2.cli._common builds `JobBenchAdapter` for `--bench jb`; core.schedule
+then drives it through core.spec's BenchmarkAdapter seam.
 """
 
 from __future__ import annotations
@@ -506,6 +509,7 @@ def _channels() -> dict:
 
 
 def make_spec(substrate: str) -> BenchSpec:
+    """Return the JobBench BenchSpec for substrate 'oc' or 'cx'."""
     if substrate not in _INSTALL_MODE:
         raise ValueError(f"JobBench substrate must be 'oc' or 'cx', got {substrate!r}")
     return BenchSpec(
@@ -642,15 +646,19 @@ class JobBenchAdapter:
         self.store = Path(store_root) if store_root else config.RUNS / "jb" / "dataset"
 
     def tasks(self, split: str = "all") -> list[str]:
+        """Return the task ids in the requested split."""
         return select(discover("jb"), split, self.split_file, benchmark="jb")
 
     def domain_of(self, task_id: str) -> str:
+        """Return the domain (profession prefix) of a task id."""
         return task_id.split("/", 1)[0]
 
     def reference_domain_order(self) -> list[str]:
+        """Return every JobBench domain in sorted order."""
         return sorted(set(discover("jb").values()))
 
     def prompts_for(self, task_id: str) -> BenchPrompts:
+        """Return the benchmark prompt slots for a task's domain."""
         return jobbench_prompts(domain=self.domain_of(task_id), profession=task_id.split("/", 1)[0])
 
     def task_prompt(self, task_id: str) -> str:
@@ -664,6 +672,7 @@ class JobBenchAdapter:
         return p.read_text(encoding="utf-8", errors="replace")
 
     def task_files(self, task_id: str) -> Path | None:
+        """Return the task's input folder, or None when it has none."""
         d = self._dataset_task(task_id) / "task_folder"
         return d if d.is_dir() else None
 
@@ -760,6 +769,7 @@ class JobBenchAdapter:
         return RM.fingerprint(run_dir) if self.delivered(run_dir) else None
 
     def artifacts_intact(self, run_dir: Path) -> bool:
+        """Report whether a finished run still has the artifacts its marker promises."""
         task_id, label = self._task_and_label(run_dir)
         trajectory_dir = self._traj_dir(task_id, label)
         marker = RM.read_mark(trajectory_dir) or {}
@@ -773,6 +783,7 @@ class JobBenchAdapter:
         )
 
     def delivered(self, run_dir: Path) -> bool:
+        """Report whether the run directory holds at least one file."""
         return Path(run_dir).is_dir() and any(p.is_file() for p in Path(run_dir).rglob("*"))
 
     def _launch_common(self, req: RunRequest) -> tuple[str, str, int]:
@@ -939,6 +950,7 @@ class JobBenchAdapter:
         return dict(self._extract(d)["files"]) if d.is_dir() else {}
 
     def deliverable_images(self, run_dir: Path) -> list[Path]:
+        """Return the images extracted from a run's deliverables."""
         d = Path(run_dir)
         return [Path(p) for p in self._extract(d)["images"]] if d.is_dir() else []
 
@@ -948,6 +960,7 @@ class JobBenchAdapter:
         return str(self._extract(d)["flat"]) if d.is_dir() else ""
 
     def base_harness(self) -> Path:
+        """Return the base harness tree for this substrate, or raise if it is missing."""
         base = OC_BASE_HARNESS if self.substrate.name == "oc" else CX_BASE_HARNESS
         if not HT.is_tree(self.substrate.surface(), base):
             raise FileNotFoundError(

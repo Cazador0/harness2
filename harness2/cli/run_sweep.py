@@ -30,6 +30,9 @@ installed — so it catches an unset or unbuilt judge, not one an account cannot
         --k 1 --split all --seed 7 --modes parallel --max-tasks 2 --dry-run
 """
 
+# Pipeline: console script `harness2`, called by scripts/run_*.sh. It runs
+# harness2.preflight, then core.schedule.run_sweep.
+
 from __future__ import annotations
 
 import argparse

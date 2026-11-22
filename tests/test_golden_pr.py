@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for Golden PR Replay benchmark adapter."""
+"""Unit tests for Golden PR Replay benchmark adapter.
+
+Pipeline: run by `python3 -m pytest tests`; covers harness2.benchmarks.golden_pr.
+"""
 
 import json
 import os
@@ -30,7 +33,9 @@ from harness2.benchmarks.golden_pr import (
 
 
 class TestGoldenPRReplay(unittest.TestCase):
+    """Tests for the Golden PR Replay adapter."""
     def setUp(self) -> None:
+        """Create a temporary origin git repository and one golden PR task."""
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="golden_pr_test_"))
         self.origin_repo = self.tmp_dir / "origin_repo"
         self.origin_repo.mkdir()
@@ -100,9 +105,11 @@ class TestGoldenPRReplay(unittest.TestCase):
         self.adapter = GoldenPRAdapter({self.task.task_id: self.task})
 
     def tearDown(self) -> None:
+        """Remove the temporary directory."""
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_dataset_serialization(self) -> None:
+        """A saved dataset loads back with the same tasks."""
         manifest_file = self.tmp_dir / "dataset.json"
         self.adapter.save_dataset(manifest_file)
         self.assertTrue(manifest_file.exists())
@@ -112,6 +119,7 @@ class TestGoldenPRReplay(unittest.TestCase):
         self.assertEqual(loaded_adapter.tasks["pr-101"].title, self.task.title)
 
     def test_setup_workdir_isolation(self) -> None:
+        """setup_workdir writes the base commit files and TASK_INSTRUCTIONS.md."""
         work_dir = self.tmp_dir / "agent_workdir"
         self.adapter.setup_workdir("pr-101", work_dir)
 
@@ -124,6 +132,7 @@ class TestGoldenPRReplay(unittest.TestCase):
         self.assertIn("return a - b", content)
 
     def test_evaluate_workdir_failing(self) -> None:
+        """An unfixed workdir scores 0.0."""
         work_dir = self.tmp_dir / "agent_workdir"
         self.adapter.setup_workdir("pr-101", work_dir)
 
@@ -133,6 +142,7 @@ class TestGoldenPRReplay(unittest.TestCase):
         self.assertEqual(res.score, 0.0)
 
     def test_evaluate_workdir_passing(self) -> None:
+        """A fixed workdir passes evaluation."""
         work_dir = self.tmp_dir / "agent_workdir"
         self.adapter.setup_workdir("pr-101", work_dir)
 

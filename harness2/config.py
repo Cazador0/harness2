@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Deployment settings and dependency versions. Shell values override .env."""
+"""Deployment settings and dependency versions. Shell values override .env.
+
+Pipeline: imported by nearly every module (benchmarks, cli, core.proposer,
+core.recursion, core.spec, install, preflight, both substrates, tests/test_workflow).
+"""
 
 from __future__ import annotations
 
@@ -69,6 +73,7 @@ def env(name: str, default=None):
 
 
 def env_int(name: str, default: int) -> int:
+    """Return an environment setting as an int, or the default when unset."""
     v = env(name)
     if v is None:
         return int(default)
@@ -116,14 +121,17 @@ DEPENDENCY_ORIGINS = {
 
 
 def jb_repo() -> Path:
+    """Return the installed job-bench-eval checkout."""
     return DEPENDENCIES / "job-bench-eval"
 
 
 def wb_repo() -> Path:
+    """Return the installed workbuddy-bench checkout."""
     return DEPENDENCIES / "workbuddy-bench"
 
 
 def lab_repo() -> Path:
+    """Return the installed harvey-labs checkout."""
     return DEPENDENCIES / "harvey-labs"
 
 
@@ -179,6 +187,7 @@ PROPOSER_CONCURRENCY = 2
 
 
 def validate_models(*, judge: bool = False) -> None:
+    """Raise ConfigError unless the executor, improver and (optionally) judge models are set."""
     require("HARNESS2_SOLVER_MODEL", needed_by="executor rollouts")
     if "/" not in SOLVER_MODEL_OC or "/" not in IMPROVER_MODEL:
         raise ConfigError("Executor and improver models must use OpenCode's provider/model syntax")

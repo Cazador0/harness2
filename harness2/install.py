@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Repeatable installation of benchmark tools and release-owned runner overlays."""
+"""Repeatable installation of benchmark tools and release-owned runner overlays.
+
+Pipeline: cli.setup (`harness2-setup`) calls it; harness2.preflight and the jobbench
+adapter import its file lists to report what is missing.
+"""
 
 from __future__ import annotations
 
@@ -60,6 +64,7 @@ def missing_runners() -> str:
 
 
 def run(cmd, *, cwd=None, dry_run=False):
+    """Print a command and run it unless dry_run; raise on failure."""
     cmd = [str(c) for c in cmd]
     print((f"[{cwd}] " if cwd else "") + shlex.join(cmd), flush=True)
     if not dry_run:
@@ -67,6 +72,7 @@ def run(cmd, *, cwd=None, dry_run=False):
 
 
 def clone(name: str, *, dry_run=False):
+    """Clone a dependency at its pinned commit, or check out the pin in an existing clone."""
     repo = config.DEPENDENCIES / name
     pin = config.DEPENDENCY_PINS[name]
     if (repo / ".git").exists():
@@ -104,6 +110,7 @@ def clone(name: str, *, dry_run=False):
 
 
 def patch(name: str, *, dry_run=False):
+    """Apply the release patch for a dependency."""
     repo = config.DEPENDENCIES / name
     source = config.THIRD_PARTY / "patches" / PATCHES[name]
     if dry_run:
@@ -123,6 +130,7 @@ def patch(name: str, *, dry_run=False):
 
 
 def overlays(name: str, *, dry_run=False):
+    """Copy the release-owned runner overlays into a dependency checkout."""
     assets = config.THIRD_PARTY
     repo = config.DEPENDENCIES / name
     pairs = []
@@ -191,6 +199,7 @@ def workbuddy_models(*, dry_run=False):
 
 
 def codex(*, dry_run=False):
+    """Install the pinned codex-cli under dependencies/codex with npm."""
     root = config.DEPENDENCIES / "codex"
     run(
         ["npm", "install", "--prefix", root, f"@openai/codex@{config.CODEX_VERSION}"],
@@ -234,6 +243,7 @@ CODEX_PROVIDER = "harness2"
 
 
 def configure_codex(*, dry_run=False):
+    """Write the Codex config.toml that points the CLI at HARNESS2_CODEX_BASE_URL."""
     config.require("HARNESS2_CODEX_BASE_URL", needed_by="Codex setup")
     body = (
         f"model = {json.dumps(config.SOLVER_MODEL_CX)}\n"

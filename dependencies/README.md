@@ -21,3 +21,19 @@ model configuration, cloud credentials, local task partitions, and run artifacts
 are not release assets.
 
 See [pins and patch purposes](PINNED.md).
+
+## Folder contents
+
+| Path | Tracked | Purpose |
+|---|---|---|
+| `README.md` | yes | This file. |
+| `PINNED.md` | yes | Upstream pins and what each patch changes. |
+| `ASSETS.json` | yes | sha256 of every bundled third_party file; `scripts/check_provenance.py` checks it. |
+| `job-bench-eval/` | no | JobBench clone at its pin; `harness2-setup jb` creates it. |
+| `harvey-labs/` | no | LAB clone at its pin, with the lab_runner overlays. |
+| `workbuddy-bench/` | no | WorkBuddy-Bench clone at its pin, with the wb_runner overlays. |
+| `opencode/` | no | OpenCode clone at its pin, with `opencode-compat.diff` applied. |
+| `codex/` | no | The pinned codex-cli package and its generated home directory. |
+| `tools/` | no | Node tools such as bun. |
+
+`harness2/config.py` defines every path above as `DEPENDENCIES / <name>`.

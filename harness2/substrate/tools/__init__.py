@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tools and runtime execution primitives for agent substrates."""
+"""Tools and runtime execution primitives for agent substrates.
+
+Pipeline: re-exports file_editor. No production module imports this package today;
+tests/test_file_editor covers it.
+"""
 
 from .file_editor import (
     AmbiguousTargetError,

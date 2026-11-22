@@ -16,6 +16,9 @@
 
 Ungraded rows and tasks that never completed are excluded from the denominator rather than
 counted as failures.
+
+Pipeline: cli.report calls it on judged.json rows written by cli.judge;
+tests/test_manifest imports it.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from .schedule import MODE_NAMES
 
 @dataclass
 class Summary:
+    """Aggregated scores for one (mode, k) cell."""
     mode: str
     k: int
     n: int = 0
@@ -46,6 +50,7 @@ class Summary:
 
     @property
     def name(self) -> str:
+        """Return the display name, for example 'parallel k=1'."""
         return f"{MODE_NAMES.get(self.mode, self.mode)} k={self.k}"
 
     def line(self, bench: str = "") -> str:

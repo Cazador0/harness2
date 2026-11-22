@@ -88,3 +88,13 @@ its budget and falls back, as it would for any failing channel.
   evidence text for the model, not compared by the parity check.
 - OCaml 4.14 (system threads) rather than OCaml 5 domains/Eio. That is enough here, since
   stages wait on subprocesses.
+
+## Folder map
+
+| Path | Contents |
+|---|---|
+| `dune-project`, `harness2_ml.opam` | Build and package metadata. |
+| `src/` | The `harness2_ml` library; see src/README.md. |
+| `bin/` | The `harness2_ml` executable; see bin/README.md. |
+| `test/` | `dune test` regressions; see test/README.md. |
+| `scripts/` | `export_prompt.py` and `parity.py`, the Python side of the port; see scripts/README.md. |

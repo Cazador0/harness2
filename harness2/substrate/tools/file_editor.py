@@ -17,6 +17,9 @@
 Replaces fragile shell commands (`sed`, `awk`, `cat <<EOF`) with deterministic,
 uniqueness-checked string replacement and AST syntax validation to prevent file corruption
 and infinite editing loops during multi-turn coding agent sessions.
+
+Pipeline: re-exported by harness2.substrate.tools; only tests/test_file_editor imports
+it today.
 """
 
 from __future__ import annotations

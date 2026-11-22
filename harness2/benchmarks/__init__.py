@@ -12,4 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Benchmark task discovery, execution, and grading."""
+"""Benchmark task discovery, execution, and grading.
+
+Pipeline: holds the three benchmark adapters (jobbench, lab, workbuddy) plus golden_pr.
+harness2.cli._common builds adapters from this package.
+"""

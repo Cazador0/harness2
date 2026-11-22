@@ -14,6 +14,9 @@
 
 """Run the real recursion and library workflow with local, deterministic editors."""
 
+# Pipeline: console script `harness2-demo`. It wires harness2.demo into core.schedule;
+# experiment/scripts/parity.py runs it.
+
 from __future__ import annotations
 
 import argparse
@@ -25,6 +28,7 @@ from ..demo import DemoAdapter, DemoProposer
 
 
 def main(argv=None) -> int:
+    """Run the local demo and return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("runs/demo"))
     parser.add_argument("--k", type=int, default=2)

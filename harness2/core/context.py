@@ -24,6 +24,9 @@
 
 Evidence is served as files and the prompt is a short pointer, so nothing is truncated to fit
 a prompt. `mission()` builds that pointer.
+
+Pipeline: core.recursion and core.selection call it to build the context/ tree before
+each proposer session; core.library reads its output layout.
 """
 
 from __future__ import annotations

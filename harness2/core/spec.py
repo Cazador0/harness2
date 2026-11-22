@@ -17,6 +17,10 @@
 Three axes stay separate -- method (recursion, prompts, selection, library), substrate (the
 agent framework a solver rollout runs under) and benchmark (a `BenchSpec` value plus an
 adapter). `ChannelSpec` describes the proposer/selector channel, which is independent of both.
+
+Pipeline: the most imported core module. Every benchmark adapter implements its
+BenchmarkAdapter; core.context, judge, prompts, proposer, recursion, schedule and
+selection consume it.
 """
 
 from __future__ import annotations
