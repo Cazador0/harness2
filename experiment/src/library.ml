@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* The per-domain experience library (Python: core/library.py).
 
      <root>/<mode>/<domain>/INDEX.md

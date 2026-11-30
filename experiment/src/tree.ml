@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* The editable harness: eight components (c1..c8) as a variant, and a tree of files.
 
    Python keeps the surface as path regexes and asks `is_allowed(rel)`. Here every path is

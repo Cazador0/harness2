@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* A minimal JSON emitter (the summaries and selection records only need writing). *)
 
 type t =
@@ -132,3 +135,9 @@ let parse (s : string) : t =
 let member k = function Assoc kv -> List.assoc_opt k kv | _ -> None
 let to_string_opt = function Some (String s) -> Some s | _ -> None
 let to_float = function Some (Float f) -> f | Some (Int i) -> float i | _ -> 0.
+
+(* One-line rendering, for JSONL transcripts. *)
+let rec compact = function
+  | List xs -> "[" ^ String.concat "," (List.map compact xs) ^ "]"
+  | Assoc kv -> "{" ^ String.concat "," (List.map (fun (k, v) -> escape k ^ ":" ^ compact v) kv) ^ "}"
+  | v -> pp 0 v

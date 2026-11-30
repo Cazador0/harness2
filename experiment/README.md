@@ -1,90 +1,146 @@
-# experiment/: Harness² method core in OCaml (prototype)
+# caml-harness
 
-**Status: temporary prototype.** It re-implements the Harness² *method core* (recursion,
-budget, harness tree, leak guards, blind selection, reflection, experience library,
-scheduling) in OCaml, and leaves a seam for Jev. Nothing outside this folder was changed;
-the Python release is untouched and remains the reference.
+**Recursive agent harnessing in OCaml, with agent evals and agent-to-agent (A2A) messaging.**
 
-## Verified result
+caml-harness re-implements the method of [Harness²](https://arxiv.org/abs/2610.14224)
+(Google, Apache-2.0) in OCaml, then extends it for agentic workflows:
 
-`scripts/parity.py` runs the Python demo and the OCaml demo on the same tasks and compares
-every artifact both produce:
+- **Harness refinement:** improve an agent by rewriting its *harness* (system prompt,
+  guardrails, memory, tool guidance, subagents, skills, scripts, plugins) while the model
+  stays fixed. Each task runs a Propose → Probe → Compose loop in parallel or sequential
+  mode, with no access to answers. A per-domain library carries lessons forward.
+- **Agent evals:** criteria-based grading of what a workflow delivered. Scores are
+  Partial and All-pass, and a criterion nobody could judge is unscored, never zero. A
+  base-versus-refined report compares the two. Checks can be deterministic or done by an
+  eval agent.
+- **Agent-to-agent communication:** the workflow's roles (improver, selector, reflector,
+  judge) are agents with A2A-shaped cards, messages and tasks, carried over JSON-RPC. They
+  run in-process or as subprocesses over stdio, and every exchange is logged to a JSONL
+  transcript.
 
-```
-k=1: IDENTICAL  (28 execution files, 26 library files, 2 task summaries compared)
-k=2: IDENTICAL  (56 execution files, 26 library files, 2 task summaries compared)
-k=3: IDENTICAL  (84 execution files, 26 library files, 2 task summaries compared)
-```
+> Status: v0.1, a working reference of the method core with a deterministic demo.
+> Benchmark adapters (JobBench, LAB, WorkBuddy-Bench) are not ported yet; see
+> [Roadmap](#roadmap).
 
-The comparison covers execution answers and trajectories, every selection (chosen label,
-anonymous ID map, reasoning, experience), each mode's ledger (R, P and the exact label
-order), harness fingerprints, and every library file (`INDEX.md`, `EXPERIENCE.md`, adopted
-harness trees). Changing one word in one OCaml library file makes it report a difference,
-so the comparison is not vacuous.
+## Quick start
 
-`dune test` runs 31 regression checks (budget, IDs, surface, guards, demo, Jev fallback).
-
-## Run it
-
-Requires OCaml ≥ 4.14, dune ≥ 3.0, and `python3` (the demo's executor runs Python scripts,
-as the Python demo does). On Ubuntu: `apt-get install ocaml-nox ocaml-dune`.
+Needs OCaml ≥ 4.14, dune ≥ 3.0 and `python3`. The demo's executor runs small Python
+scripts.
 
 ```bash
-cd experiment
+opam install . --deps-only --with-test      # or: apt-get install ocaml-nox ocaml-dune
 dune build && dune test
-./_build/default/bin/main.exe demo --output runs/demo --k 2       # same as harness2-demo
-./_build/default/bin/main.exe plan --k 2                          # the exact budget labels
-./_build/default/bin/main.exe ids --task ledger-1 --k 3 --mode parallel agg1 agg2 agg3
-cd .. && python3 experiment/scripts/parity.py --k 1 2 3           # Python vs OCaml
+dune exec caml-harness -- demo --output runs/demo --k 2
 ```
 
-`demo --prompts python` renders every stage prompt through `scripts/export_prompt.py`, so
-the text is byte-identical to the Python release.
+```
+Local demo: 2 tasks completed; 0 failed.
+A2A: 38 messages, transcript runs/demo/a2a/transcript.jsonl
+group           n  scored   partial  all-pass
+base            2       2     50.0%      0.0%
+parallel        2       2    100.0%    100.0%
+sequential      2       2    100.0%    100.0%
+parallel vs base: +50.0 points partial
+sequential vs base: +50.0 points partial
+```
 
-## Module map (Python → OCaml)
+The demo's base harness ships a script that silently drops credits from a ledger total.
+Refinement finds and fixes this from execution contrasts alone; the reference totals live
+only in the eval suite. The evals then show the improvement.
 
-| Python (`harness2/`) | OCaml (`experiment/src/`) | What changed in the port |
-|---|---|---|
-| `core/tree.py` | `tree.ml` | Paths are classified into a `component` variant (c1–c8). An off-surface path has no constructor, and every `match` over components is checked for exhaustiveness. `validate` returns `result` instead of raising. |
-| `core/ledger.py` | `budget.ml/.mli` | A `plan` is derived from `k` first: the exact 4k rollout and 3k session labels. The ledger refuses an unplanned or duplicate label **when it is recorded**; `close` refuses a missing one. Python checks only at the end. `plan` is `private`, so no code can build a plan with other labels. |
-| `core/context.py` | `context.ml/.mli` | `Context.t` is **abstract**: only `build` and `seal` create one, and both run the answer-key and grader-verdict scans first. A proposer accepts only `Context.t`, so handing a model unscanned evidence does not compile. |
-| `core/spec.py` | `spec.ml` | Mode, channel kind and deliverables policy are variants rather than strings checked at runtime. The adapter is a record of functions. |
-| `core/recursion.py` | `recursion.ml` | Same control flow: retry once, then fall back; INV/DOM probes; parallel compositions or sequential rounds. Threads (width 2) as in Python. |
-| `core/selection.py` | `selection.ml` | Same blind selection, trivial k=1 path, fallback and reflection parsing. |
-| `random.Random` + `hashlib.sha1` | `py_random.ml`, `sha1.ml` | Re-implemented bit for bit, so the anonymous IDs match Python, and with them which candidate is adopted. |
-| `core/library.py` | `library.ml` | Same layout and same INDEX/EXPERIENCE text. |
-| `core/schedule.py` | `schedule.ml` | Shared bases, every mode, selection, reflection, summary, domain loop. |
-| `core/runmark.py` | `runmark.ml` | Fingerprints only (resume marks not ported). |
-| `core/proposer.py` | `proposer.ml` | `claude_cli` and `opencode` channels, transport retries, harvest. Untested against live services. |
-| `core/prompts.py` | `prompts.ml` + `scripts/export_prompt.py` | Prompt text is data, so it isn't re-typed; it is either built in (short) or exported from Python. |
-| `demo.py` | `demo.ml` | One-to-one port. |
-| — | `jev.ml` | New: the Jev channel seam (below). |
+Other commands: `caml-harness agents` prints the A2A agent cards, `caml-harness plan --k 3`
+prints the exact budget, and `caml-harness ids` shows the anonymous candidate IDs.
+
+## How it fits together
+
+```
+                    ┌──────────── A2A bus (JSON-RPC message/send, JSONL transcript) ───────────┐
+  orchestrator ───► │ improver      selector      reflector      judge      <any stdio agent>  │
+  (Schedule,        └──────▲────────────▲────────────▲─────────────▲──────────────▲────────────┘
+   Recursion)              │ sealed     │ blind      │ adoption    │ deliverable  │ e.g. Jev
+                           │ evidence   │ candidates │ record      │ + rubric     │
+  per task:  k base runs ─► propose INV/DOM ─► probe ─► compose ─► select ─► reflect ─► library
+                                                                               │
+                                       after selection, outside the runs tree: evals ─► report
+```
+
+| Module | Role |
+|---|---|
+| `tree.ml` | The harness as a tree of files; each path is classified into a `component` variant (c1–c8), and validation returns `result`. |
+| `budget.ml` | `plan mode k` lists the exact 4k rollouts and 3k sessions. The ledger refuses an unplanned or duplicate label when it is recorded. |
+| `context.ml` | **Abstract** `Context.t`: evidence can reach an agent only after the answer-key and grader-verdict scans pass. |
+| `recursion.ml` | Parallel (width) and sequential (depth) recursion with retry-then-fallback stages. |
+| `selection.ml` | Blind selection with anonymous IDs bit-identical to Harness², the trivial k=1 path, and reflection. |
+| `library.ml`, `schedule.ml` | Per-domain experience library; task and domain scheduling. |
+| `a2a.ml` | Cards, messages, parts, tasks, states; JSON-RPC encoding; the `Bus`; `stdio` agents. |
+| `agents.ml` | Harness² roles as agents (`serve`) and a bus-backed proposer (`via_bus`). Receivers re-seal evidence. |
+| `eval.ml` | Criteria, checks (contains / matches / equals / command / agent judge), scoring, reports. |
+| `jev.ml` | Jev as an A2A stdio agent (see below). |
+| `proposer.ml` | Model channels: `claude_cli`, `opencode`, plus `of_session` for others. |
+
+## Guarantees and how they're enforced
+
+- **No agent sees answers or grader output.** `Context.t` is abstract, and only `build` or
+  `seal` (which scan first) can create one. Every receiving agent seals again, so a leak
+  is refused at each hop (test: *a receiving agent rejects evidence carrying an answer
+  key*). Eval records use the guard's own marker keys, so eval output can never be sealed
+  into evidence.
+- **Fixed, comparable cost.** Both modes spend exactly 4k rollouts and 3k improvement
+  stages, and the plan is a `private` type derived from `k`.
+- **Failures degrade, never crash.** An unknown or failing agent returns a `Failed` task;
+  the stage retries once, then keeps its harness. An unconfigured Jev agent leaves the
+  whole workflow running on fallbacks (tested).
+
+## Faithful to Harness²
+
+`scripts/parity.py --harness2 /path/to/harness2` runs the Python Harness² demo and the
+caml-harness demo (with every role call over the A2A bus) and compares every artifact:
+executions, selections and anonymous ID maps, ledgers and label order, fingerprints, and
+library files. Result: **identical at k = 1, 2 and 3.** `scripts/export_prompt.py`
+(`demo --prompts python`, with `HARNESS2_ROOT` set) renders the exact Harness² stage
+prompts, so the prompt text doesn't drift.
 
 ## Jev
 
-The Jev announcement (typesafe.ai) could not be fetched from the session that built this
-(the host is outside its network allow-list), so **nothing here assumes Jev's API**.
-`jev.ml` defines where Jev plugs in: a fourth channel kind, `Spec.Jev`, alongside
-`opencode` and `claude_cli`. It serves any of the three model roles (improver, selector,
-reflector) through one contract:
+Jev (typesafe.ai) joins as an A2A agent over stdio: one JSON-RPC `message/send` request on
+stdin, one response whose `result` is an A2A task on stdout.
+`scripts/stdio_agent_example.py` is a working template; replace its `answer()` with a call
+to Jev.
 
-- **in:** the mission on stdin; working directory = a scratch copy of the sealed context
-- **out:** the reply text on stdout, with the same tags the other channels use
-- **effect:** harness edits made in place under `context/harness/`, harvested after
+```bash
+# Jev as the eval judge
+CAML_HARNESS_JEV_CMD="python3 my_jev_agent.py" dune exec caml-harness -- demo --judge jev
+```
 
-Set `HARNESS2_JEV_CMD` to the Jev command. Until then every Jev call fails cleanly. The
-test `an unwired Jev channel degrades to fallbacks, not a crash` shows the recursion keeps
-its budget and falls back, as it would for any failing channel.
+To use Jev in the refinement workflow, register `Jev.agent ~as_:"improver" ()` (or
+`"selector"` / `"reflector"`) on the bus. The session that wrote this could not reach
+typesafe.ai, so no Jev-specific API is assumed; the stdio contract is the integration
+point.
 
-## Not ported (prototype scope)
+## Writing an eval suite
 
-- Benchmark adapters (`benchmarks/jobbench.py`, `lab.py`, `workbuddy.py`; ~3.8k lines), the
-  OpenCode and Codex substrate materialisation (`substrate/*.py`), the judge and report CLIs,
-  setup and preflight, and the LiteLLM bridge. These mostly drive Python, TypeScript and
-  Docker tooling, so they are the parts that benefit least from a port.
-- Resume from `summary.json`, the proposer response cache, and audit logs.
-- Codex's hooks-file validation (the OpenCode surface has no hooks file).
-- The pool's `harness.diff` is a plain LCS line diff, not `difflib.unified_diff` hunks. It is
-  evidence text for the model, not compared by the parity check.
-- OCaml 4.14 (system threads) rather than OCaml 5 domains/Eio. That is enough here, since
-  stages wait on subprocesses.
+```json
+{ "name": "my-suite",
+  "cases": [ { "task_id": "ledger-1",
+               "criteria": [
+                 { "id": "total", "description": "Signed total", "weight": 2,
+                   "check": { "kind": "equals", "value": "Total: 85.15" } },
+                 { "id": "tone", "description": "Professional tone", "weight": 1,
+                   "check": { "kind": "agent", "agent": "judge", "rubric": "..." } } ] } ] }
+```
+
+Load it with `Eval.load`, then score runs with `Eval.score ~bus case ~subject run ~adapter`.
+
+## Roadmap
+
+1. Benchmark adapters: LAB first (legal, rubric-graded), then JobBench and WorkBuddy-Bench.
+2. Executor substrates: OpenCode and Codex harness materialisation.
+3. Resume from `summary.json`, a proposer reply cache, audit logs.
+4. A2A over HTTP (agent card at `/.well-known/agent.json`) next to stdio.
+5. OCaml 5 domains / Eio for structured concurrency and cancellation.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). caml-harness re-implements
+Harness² (Copyright 2026 Google LLC, Apache-2.0) and is not affiliated with or endorsed by
+Google.
