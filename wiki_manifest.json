@@ -1,0 +1,338 @@
+[
+  {
+    "path": ".",
+    "tier": "mixed",
+    "files": 193,
+    "code_files": 96,
+    "wiki_file": "WIKI.md"
+  },
+  {
+    "path": ".agents",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": ".agents/WIKI.md"
+  },
+  {
+    "path": ".zed",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": ".zed/WIKI.md"
+  },
+  {
+    "path": "assets",
+    "tier": "data",
+    "files": 7,
+    "code_files": 0,
+    "wiki_file": "assets/WIKI.md"
+  },
+  {
+    "path": "dependencies",
+    "tier": "docs",
+    "files": 3,
+    "code_files": 0,
+    "wiki_file": "dependencies/WIKI.md"
+  },
+  {
+    "path": "docs",
+    "tier": "docs",
+    "files": 3,
+    "code_files": 0,
+    "wiki_file": "docs/WIKI.md"
+  },
+  {
+    "path": "experiment",
+    "tier": "data",
+    "files": 32,
+    "code_files": 2,
+    "wiki_file": "experiment/WIKI.md"
+  },
+  {
+    "path": "experiment/bin",
+    "tier": "data",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "experiment/bin/WIKI.md"
+  },
+  {
+    "path": "experiment/scripts",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "experiment/scripts/WIKI.md"
+  },
+  {
+    "path": "experiment/src",
+    "tier": "data",
+    "files": 22,
+    "code_files": 0,
+    "wiki_file": "experiment/src/WIKI.md"
+  },
+  {
+    "path": "experiment/test",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "experiment/test/WIKI.md"
+  },
+  {
+    "path": "harness2",
+    "tier": "code",
+    "files": 46,
+    "code_files": 46,
+    "wiki_file": "harness2/WIKI.md"
+  },
+  {
+    "path": "harness2/benchmarks",
+    "tier": "code",
+    "files": 8,
+    "code_files": 8,
+    "wiki_file": "harness2/benchmarks/WIKI.md"
+  },
+  {
+    "path": "harness2/cli",
+    "tier": "code",
+    "files": 9,
+    "code_files": 9,
+    "wiki_file": "harness2/cli/WIKI.md"
+  },
+  {
+    "path": "harness2/core",
+    "tier": "code",
+    "files": 18,
+    "code_files": 18,
+    "wiki_file": "harness2/core/WIKI.md"
+  },
+  {
+    "path": "harness2/substrate",
+    "tier": "code",
+    "files": 6,
+    "code_files": 6,
+    "wiki_file": "harness2/substrate/WIKI.md"
+  },
+  {
+    "path": "harness2/substrate/tools",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "harness2/substrate/tools/WIKI.md"
+  },
+  {
+    "path": "scripts",
+    "tier": "code",
+    "files": 12,
+    "code_files": 12,
+    "wiki_file": "scripts/WIKI.md"
+  },
+  {
+    "path": "tests",
+    "tier": "tests",
+    "files": 32,
+    "code_files": 22,
+    "wiki_file": "tests/WIKI.md"
+  },
+  {
+    "path": "tests/fixtures/harvey-labs",
+    "tier": "tests",
+    "files": 7,
+    "code_files": 0,
+    "wiki_file": "tests/fixtures/harvey-labs/WIKI.md"
+  },
+  {
+    "path": "tests/fixtures/harvey-labs/evaluation",
+    "tier": "tests",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "tests/fixtures/harvey-labs/evaluation/WIKI.md"
+  },
+  {
+    "path": "tests/fixtures/harvey-labs/evaluation/prompts",
+    "tier": "tests",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "tests/fixtures/harvey-labs/evaluation/prompts/WIKI.md"
+  },
+  {
+    "path": "tests/fixtures/job-bench-eval",
+    "tier": "tests",
+    "files": 3,
+    "code_files": 0,
+    "wiki_file": "tests/fixtures/job-bench-eval/WIKI.md"
+  },
+  {
+    "path": "third_party",
+    "tier": "docs",
+    "files": 48,
+    "code_files": 14,
+    "wiki_file": "third_party/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner",
+    "tier": "code",
+    "files": 12,
+    "code_files": 1,
+    "wiki_file": "third_party/jb_runner/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/codex_base_harness",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/codex_base_harness/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/harness_baseline_oc",
+    "tier": "docs",
+    "files": 8,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/harness_baseline_oc/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/harness_baseline_oc/plugin",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/harness_baseline_oc/plugin/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/harness_baseline_oc/scripts",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/harness_baseline_oc/scripts/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/harness_baseline_oc/sub_agents",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/harness_baseline_oc/sub_agents/WIKI.md"
+  },
+  {
+    "path": "third_party/jb_runner/harness_baseline_oc/tool_descriptions",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/jb_runner/harness_baseline_oc/tool_descriptions/WIKI.md"
+  },
+  {
+    "path": "third_party/lab_runner",
+    "tier": "mixed",
+    "files": 12,
+    "code_files": 9,
+    "wiki_file": "third_party/lab_runner/WIKI.md"
+  },
+  {
+    "path": "third_party/lab_runner/adapt_runs_cx",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "third_party/lab_runner/adapt_runs_cx/WIKI.md"
+  },
+  {
+    "path": "third_party/lab_runner/opencode",
+    "tier": "code",
+    "files": 7,
+    "code_files": 6,
+    "wiki_file": "third_party/lab_runner/opencode/WIKI.md"
+  },
+  {
+    "path": "third_party/lab_runner/opencode/scripts",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "third_party/lab_runner/opencode/scripts/WIKI.md"
+  },
+  {
+    "path": "third_party/lab_runner/tts_lab",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "third_party/lab_runner/tts_lab/WIKI.md"
+  },
+  {
+    "path": "third_party/licenses",
+    "tier": "data",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "third_party/licenses/WIKI.md"
+  },
+  {
+    "path": "third_party/patches",
+    "tier": "data",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "third_party/patches/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner",
+    "tier": "mixed",
+    "files": 15,
+    "code_files": 4,
+    "wiki_file": "third_party/wb_runner/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/agents",
+    "tier": "code",
+    "files": 4,
+    "code_files": 4,
+    "wiki_file": "third_party/wb_runner/agents/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/codex-harness",
+    "tier": "config",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/codex-harness/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/codex-harness/versions",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/codex-harness/versions/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/oc-harness",
+    "tier": "config",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/oc-harness/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/oc-harness/versions",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/oc-harness/versions/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/opencode",
+    "tier": "mixed",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/opencode/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/opencode/docker",
+    "tier": "data",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/opencode/docker/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/opencode/presets/settings",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/opencode/presets/settings/WIKI.md"
+  },
+  {
+    "path": "third_party/wb_runner/configs/harnesses/opencode/versions",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "third_party/wb_runner/configs/harnesses/opencode/versions/WIKI.md"
+  }
+]
