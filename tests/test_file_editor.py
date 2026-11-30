@@ -21,7 +21,6 @@ from pathlib import Path
 
 from harness2.substrate.tools.file_editor import (
     AmbiguousTargetError,
-    FileEditor,
     SyntaxValidationError,
     TargetNotFoundError,
     replace_file_content,

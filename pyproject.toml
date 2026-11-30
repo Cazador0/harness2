@@ -22,6 +22,15 @@ dependencies = []
 [project.optional-dependencies]
 render = ["openpyxl>=3.1,<4", "python-pptx>=1,<2"]
 bridge = ["litellm[proxy]==1.95.0", "fastapi==0.139.2", "google-auth==2.56.3"]
+adk = [
+    "google-adk[db]>=2.0",
+    "google-adk-community[hitl]>=0.5",
+    "sqlglot>=26.10.1",
+    "db-dtypes>=1.4.2",
+    "immutabledict>=4.2.1",
+    "toolbox-core>=0.3.0",
+    "pg8000>=1.31.2",
+]
 
 [project.scripts]
 harness2 = "harness2.cli.run_sweep:main"
@@ -34,6 +43,11 @@ harness2-bridge = "harness2.cli.bridge:main"
 
 [tool.setuptools.packages.find]
 include = ["harness2*"]
+
+[tool.uv.sources]
+google-adk = { path = "third_party/adk-python", editable = true }
+google-adk-community = { path = "third_party/adk-python-community", editable = true }
+data-science = { path = "third_party/adk-data-science/python/agents/data-science", editable = true }
 
 [tool.ruff]
 target-version = "py312"

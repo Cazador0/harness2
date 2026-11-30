@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* The deterministic local benchmark (Python: harness2/demo.py), ported one to one: two
    ledger tasks, a base harness whose script drops credits, real Python executions, and a
    scripted editor/selector/reflector in place of a model. *)
@@ -111,3 +114,46 @@ let proposer () : Proposer.t =
     end
   in
   { Proposer.channel; call; calls }
+
+(* ---- evals --------------------------------------------------------------------------------
+   The reference totals live only in the eval suite: they are never in a task's sources, so
+   no agent being improved can read them. *)
+
+let expected_total amounts = "Total: " ^ format_cents (List.fold_left (fun a r -> a + cents r) 0 (lines amounts))
+
+let eval_suite () : Eval.suite =
+  {
+    name = "demo-ledger";
+    cases =
+      List.map
+        (fun (task_id, amounts) ->
+          {
+            Eval.task_id;
+            criteria =
+              [
+                { id = "total"; description = "Reports the signed total of every amount"; weight = 2.; check = Equals (expected_total amounts) };
+                { id = "format"; description = "Uses the `Total: <amount>` line with two decimals"; weight = 1.; check = Matches "^Total: -?[0-9]+\\.[0-9][0-9]$" };
+                { id = "judged"; description = "An eval agent confirms a single well-formed answer line"; weight = 1.;
+                  check = Agent_judge { agent = "judge"; rubric = "Pass when the deliverable is exactly one line beginning `Total: `." } };
+              ];
+          })
+        ledgers;
+  }
+
+(* A deterministic eval agent standing in for a model judge (Jev or another) over A2A. *)
+let judge_agent () : A2a.agent =
+  let card =
+    { A2a.name = "judge"; description = "Deterministic demo judge for single-line ledger answers."; version = "0.1.0"; url = "local:judge";
+      skills = [ { skill_id = "judge"; skill_name = "Judge a criterion"; skill_description = "Return a ```verdict block: pass or fail."; tags = [ "eval" ] } ] }
+  in
+  let handle (m : A2a.message) =
+    let text = A2a.text_of m.parts in
+    let deliverable =
+      match index_of ~sub:"DELIVERABLE:\n" text with
+      | Some i -> let s = i + String.length "DELIVERABLE:\n" in (match index_of ~sub:"\n\nAnswer with" text with Some j -> String.sub text s (j - s) | None -> "")
+      | None -> ""
+    in
+    let ok = match lines (trim deliverable) with [ l ] -> starts_with ~prefix:"Total: " l | _ -> false in
+    A2a.reply_task m [ A2a.Text (Printf.sprintf "```verdict\n%s\n```" (if ok then "pass" else "fail")) ]
+  in
+  { A2a.card; handle }

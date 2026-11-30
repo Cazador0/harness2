@@ -22,9 +22,7 @@ inspecting future git history containing benchmark test patches.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Sequence
+from dataclasses import dataclass
 
 DEFAULT_BLOCKED_DOMAINS: tuple[str, ...] = (
     "github.com",

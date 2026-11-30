@@ -14,10 +14,12 @@
 
 """Unit tests for ZeusBridge in Harness2."""
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from harness2.core.zeus_bridge import CandidateEvaluation, ZeusBridge, ZeusHit
+from harness2.core.zeus_bridge import ZeusBridge
 
 
 class TestZeusBridge(unittest.TestCase):
@@ -25,8 +27,15 @@ class TestZeusBridge(unittest.TestCase):
         self.bridge = ZeusBridge()
 
     def test_bridge_availability(self) -> None:
-        # Check that the bridge correctly inspects local disk structure
-        self.assertTrue(self.bridge.is_available())
+        # Check that the bridge inspects local disk structure for .venv/bin/python3 and src/zeus/
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertFalse(ZeusBridge(zeus_dir=root).is_available())
+            (root / ".venv" / "bin").mkdir(parents=True)
+            (root / ".venv" / "bin" / "python3").write_text("#!/bin/sh\n", encoding="utf-8")
+            self.assertFalse(ZeusBridge(zeus_dir=root).is_available())
+            (root / "src" / "zeus").mkdir(parents=True)
+            self.assertTrue(ZeusBridge(zeus_dir=root).is_available())
 
     @patch.object(ZeusBridge, "_run_cli")
     def test_search_parsing(self, mock_cli: MagicMock) -> None:

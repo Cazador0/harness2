@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* Task stream scheduling (Python: core/schedule.py): k shared reference executions per
    task, every mode over them, blind selection per mode, reflection, library update. *)
 
@@ -31,6 +34,8 @@ type task_result = {
   mutable selections : (string * Json.t) list;
   mutable mode_ok : (string * bool) list;
   mutable errors : string list;
+  mutable base_runs : Spec.run_view list;
+  mutable chosen : (Spec.mode * Spec.run_view) list; (* each mode's adopted final, for evals *)
 }
 
 let summary_json r =
@@ -64,6 +69,7 @@ let run_one_mode mode ~task_id ~k ~base ~(adapter : Spec.adapter) ~prop ~selecto
   let sel_json = match Selection.to_json ~chosen_run_dir:(match chosen with Some c -> c.run_dir | None -> "") sel with Json.Assoc kv -> Json.Assoc (kv @ extra) | j -> j in
   res.selections <- res.selections @ [ (tok, sel_json) ];
   res.mode_ok <- res.mode_ok @ [ (tok, sel.ok && sel.chosen_label <> "") ];
+  Option.iter (fun c -> res.chosen <- res.chosen @ [ (mode, c) ]) chosen;
   if not sel.ok then res.errors <- res.errors @ [ tok ^ ": selection failed: " ^ sel.error ];
   (match chosen with
    | Some c when sel.ok && not c.delivered -> res.errors <- res.errors @ [ Printf.sprintf "%s: selected run %s produced no deliverable" tok c.run_id ]
@@ -78,7 +84,7 @@ let run_one_mode mode ~task_id ~k ~base ~(adapter : Spec.adapter) ~prop ~selecto
 let run_task task_id k ~(adapter : Spec.adapter) ~(prop : Proposer.t) ?selector ~runs_root ?(modes = Spec.all_modes) ?seed ?(tag = "") ~libraries () =
   let selector = Option.value selector ~default:prop in
   let domain = adapter.domain_of task_id in
-  let res = { task_id; domain; k; status = "running"; base = Json.List []; modes = []; selections = []; mode_ok = []; errors = [] } in
+  let res = { task_id; domain; k; status = "running"; base = Json.List []; modes = []; selections = []; mode_ok = []; errors = []; base_runs = []; chosen = [] } in
   let mk mode = { benchmark = adapter.spec.name; substrate = adapter.substrate; mode; k; seed; tag } in
   let base_ns = mk Spec.Parallel in
   let work = task_dir base_ns runs_root task_id in
@@ -87,6 +93,7 @@ let run_task task_id k ~(adapter : Spec.adapter) ~(prop : Proposer.t) ?selector 
   let base_tree = Tree.read_tree adapter.surface (adapter.base_harness ()) in
   let labels = List.init k (fun i -> Printf.sprintf "base%d" (i + 1)) in
   let base = roll_bases adapter task_id (List.map (fun l -> (l, run_id base_ns task_id l)) labels) (work / "missing") in
+  res.base_runs <- base;
   res.base <- Json.List (List.map (fun (b : Spec.run_view) -> Json.Assoc [ ("label", Json.String b.label); ("run_id", Json.String b.run_id); ("run_dir", Json.String b.run_dir) ]) base);
   if not (List.exists (fun (b : Spec.run_view) -> b.ok) base) then begin
     res.status <- "base-failed";
@@ -112,7 +119,7 @@ let run_task task_id k ~(adapter : Spec.adapter) ~(prop : Proposer.t) ?selector 
   end
 
 (* Every task in one domain, in order, threading the library forward. *)
-let run_domain domain task_ids k ~(adapter : Spec.adapter) ~prop ?selector ~runs_root ~library_root ?(modes = Spec.all_modes) ?seed ?(tag = "") () =
+let run_domain ?(on_task = fun (_ : task_result) -> ()) domain task_ids k ~(adapter : Spec.adapter) ~prop ?selector ~runs_root ~library_root ?(modes = Spec.all_modes) ?seed ?(tag = "") () =
   let libs = List.map (fun m -> (m, { Library.root = library_root / Spec.mode_token m; domain; surface = adapter.surface })) modes in
   let done_ = ref 0 and failed = ref 0 and rows = ref [] in
   List.iteri
@@ -123,9 +130,11 @@ let run_domain domain task_ids k ~(adapter : Spec.adapter) ~prop ?selector ~runs
       let row =
         match run_task tid k ~adapter ~prop ?selector ~runs_root ~modes ?seed ~tag ~libraries:libs () with
         | r when r.status = "ok" || r.status = "skipped" ->
+            on_task r;
             incr done_;
             [ ("task", Json.String tid); ("status", Json.String r.status); ("library_entries_before", entries_before) ]
         | r ->
+            on_task r;
             incr failed;
             [ ("task", Json.String tid); ("status", Json.String r.status); ("error", Json.String (if r.errors = [] then r.status else String.concat "; " r.errors));
               ("library_entries_before", entries_before) ]

@@ -1,2 +1,2 @@
 (lang dune 3.0)
-(name harness2_ml)
+(name caml_harness)

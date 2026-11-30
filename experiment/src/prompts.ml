@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* Stage prompts (Python: core/prompts.py, ~1,160 lines of prompt text).
 
    The prompt text is data, not method logic, so this port does not re-type it. Two sources:

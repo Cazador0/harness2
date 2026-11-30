@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* CPython's random.Random (MT19937 + init_by_array + shuffle), reproduced exactly.
 
    selection.assign_ids seeds random.Random with a SHA-1-derived integer and shuffles the

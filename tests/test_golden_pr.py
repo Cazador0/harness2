@@ -14,8 +14,6 @@
 
 """Unit tests for Golden PR Replay benchmark adapter."""
 
-import json
-import os
 import shutil
 import subprocess
 import tempfile
@@ -24,7 +22,6 @@ from pathlib import Path
 
 from harness2.benchmarks.golden_pr import (
     GoldenPRAdapter,
-    GoldenPRResult,
     GoldenPRTask,
 )
 
