@@ -17,8 +17,6 @@
 Pipeline: run by `python3 -m pytest tests`; covers harness2.benchmarks.golden_pr.
 """
 
-import json
-import os
 import shutil
 import subprocess
 import tempfile
@@ -27,7 +25,6 @@ from pathlib import Path
 
 from harness2.benchmarks.golden_pr import (
     GoldenPRAdapter,
-    GoldenPRResult,
     GoldenPRTask,
 )
 

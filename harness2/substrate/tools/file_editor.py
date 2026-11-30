@@ -25,7 +25,6 @@ it today.
 from __future__ import annotations
 
 import ast
-import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
