@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* The benchmark seam (Python: core/spec.py). Strings that Python checks at runtime -- the
    mode token, the channel kind, the deliverables policy -- are variants here. *)
 

@@ -1,16 +1,27 @@
+# Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+# Part of caml-harness, an OCaml re-implementation of Harness2 (Google LLC, Apache-2.0); see NOTICE.
+
 """Render one Harness2 stage prompt exactly as the Python release builds it.
 
-The OCaml port calls this when Prompts.source is Python_export, so model-backed runs from
-OCaml see the same prompt text as the Python release without re-typing it.
+caml-harness calls this when Prompts.source is Python_export, so model-backed runs see
+the same prompt text as the Python release without re-typing it. Set HARNESS2_ROOT to a
+Harness2 checkout.
 
-    python3 experiment/scripts/export_prompt.py --work "..." propose INV 2 1 none
+    HARNESS2_ROOT=/path/to/harness2 python3 scripts/export_prompt.py --work "..." propose INV 2 1 none
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+_default_root = Path(__file__).resolve().parents[2]
+_harness2_root = os.environ.get("HARNESS2_ROOT") or (
+    str(_default_root) if (_default_root / "harness2").is_dir() else ""
+)
+if not _harness2_root:
+    sys.exit("set HARNESS2_ROOT to a Harness2 checkout")
+sys.path.insert(0, _harness2_root)
 
 from harness2.core import prompts  # noqa: E402
 from harness2.core.spec import BenchPrompts  # noqa: E402

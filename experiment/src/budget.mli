@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (** The fixed compute budget of one recursion mode on one task (Python: core/ledger.py).
 
     Python records rollouts and sessions as they happen and checks [R = 4k], [P = 3k] at the

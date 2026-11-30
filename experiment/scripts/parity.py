@@ -1,6 +1,11 @@
-"""Run the Python release and the OCaml port on the same demo, and compare what they produce.
+# Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+# Part of caml-harness, an OCaml re-implementation of Harness2 (Google LLC, Apache-2.0); see NOTICE.
 
-    python3 experiment/scripts/parity.py [--k 1 2 3] [--work DIR]
+"""Run the Python Harness2 release and caml-harness on the same demo, and compare outputs.
+
+    python3 scripts/parity.py --harness2 /path/to/harness2 [--k 1 2 3] [--work DIR]
+
+Both sides run with in-process role calls and over the A2A bus (caml-harness default).
 
 Compared, per k: the demo summary; every execution's answer; each selection's chosen
 label, anonymous id map, reasoning and experience; each mode's ledger (R, P and the exact
@@ -18,7 +23,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 EXPERIMENT = HERE.parents[1]
-REPO = HERE.parents[2]
 OCAML = EXPERIMENT / "_build" / "default" / "bin" / "main.exe"
 
 SELECTION_KEYS = (
@@ -89,7 +93,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--work", type=Path)
+    ap.add_argument(
+        "--harness2",
+        type=Path,
+        default=HERE.parents[2],
+        help="a Harness2 checkout (defaults to enclosing repo root)",
+    )
     a = ap.parse_args()
+    repo = a.harness2.resolve()
     if not OCAML.is_file():
         run(["dune", "build"], EXPERIMENT)
     work = a.work or Path(tempfile.mkdtemp(prefix="harness2-parity-"))
@@ -98,7 +109,7 @@ def main() -> int:
         py, ml = work / f"py-k{k}", work / f"ml-k{k}"
         for d in (py, ml):
             shutil.rmtree(d, ignore_errors=True)
-        run([sys.executable, "-m", "harness2.cli.demo", "--output", str(py), "--k", str(k)], REPO)
+        run([sys.executable, "-m", "harness2.cli.demo", "--output", str(py), "--k", str(k)], repo)
         run([str(OCAML), "demo", "--output", str(ml), "--k", str(k)], EXPERIMENT)
         problems: list[str] = []
         compare("demo.json", demo_summary(py), demo_summary(ml), problems)

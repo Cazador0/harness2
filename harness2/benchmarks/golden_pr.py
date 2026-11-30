@@ -22,7 +22,6 @@ benchmark data contamination while testing against realistic production codebase
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 from dataclasses import asdict, dataclass, field

@@ -1,3 +1,6 @@
+(* Copyright 2026 the caml-harness authors. Licensed under the Apache License, Version 2.0.
+   Re-implements parts of Harness2 (Copyright 2026 Google LLC, Apache-2.0); see NOTICE. *)
+
 (* The improver/selector channel (Python: core/proposer.py).
 
    A proposer can only be called with a sealed [Context.t], never a bare path. Each call runs
@@ -76,7 +79,7 @@ let of_session ?(max_attempts = 2) (channel : Spec.channel) (session : session) 
     let rec attempt i spent last =
       if i > max_attempts then raise (Proposer_error { message = Printf.sprintf "[%s] %s/%s: %s" label (Spec.channel_name channel.kind) channel.model last; attempts = max_attempts; cost_usd = spent })
       else begin
-        let tmp = tmp_dir "harness2-ml-prop-" in
+        let tmp = tmp_dir "caml-harness-prop-" in
         ignore (Fs.copy_tree (Context.root ctx) (Fs.( / ) tmp "context"));
         let text, cost, err = session ~cwd:tmp ~mission in
         let spent = spent +. cost in
@@ -85,7 +88,7 @@ let of_session ?(max_attempts = 2) (channel : Spec.channel) (session : session) 
           let workspace =
             Option.bind harvest (fun sub ->
                 let src = Fs.( / ) tmp sub in
-                if Fs.is_dir src then (let dest = tmp_dir "harness2-ml-harvest-" in ignore (Fs.copy_tree src dest); Some dest) else None)
+                if Fs.is_dir src then (let dest = tmp_dir "caml-harness-harvest-" in ignore (Fs.copy_tree src dest); Some dest) else None)
           in
           Fs.rm_rf tmp;
           { label; text; attempts = i; cost_usd = spent; cached = false; workspace }
