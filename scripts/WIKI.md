@@ -58,5 +58,32 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`scripts` holds thin entry points and shell helpers around the packaged CLIs. The three `run_*.sh` files give one command per benchmark. The rest check setup, split tasks, render the README animation, install agent command-line tools and run a Zeus benchmark. Users and CI call them from the repository root.
+
+## How it works
+
+- `run_jobbench.sh`, `run_lab.sh` and `run_workbuddy.sh` differ only in `--bench` (and `--subset` for WorkBuddy). Each reads `SUBSTRATE`, `K`, `MODE` (and `SUBSET`), scans the arguments for `--seed` so check, adapt, judge and report share one namespace, then runs `harness2-check`, `harness2`, `harness2-judge` and `harness2-report`. With `--dry-run` the script stops after the adapt step. The exit code is the adapt status, or the judge status when adapt succeeded.
+- `check_setup.py` and `setup_benchmark.py` re-export `harness2.cli.check.main` and `harness2.cli.setup.main`.
+- `check_provenance.py` hashes every file listed in `dependencies/ASSETS.json` with SHA-256 and exits 1 on any change or missing file. It reports `PASS: N release asset checksums` on success.
+- `split_tasks.py` writes a train and test split, stratified by domain, with `random.Random(f"{seed}:{domain}")`. It opens the output with mode `x`, so it never overwrites. Defaults: seed 42, train fraction 0.5.
+- `render_readme_typing.py` draws the README GIF with Pillow.
+- `run_zeus_benchmark.py` runs five phases: Zeus retrieval latency, classifier evaluation, a demo sweep, a library check, and a gitleaks scan of the output.
+- `agent-cli.sh`, `install-agent-clis.sh` and `setup-agent-harness.sh` install and drive Claude, Codex, Gemini and Ollama command-line tools.
+
+## Relationships
+
+Calls `harness2.cli.*`, `harness2.benchmarks.tasks.discover`, `harness2.core.zeus_bridge`, `harness2.demo`. Reads `dependencies/ASSETS.json`. Network: `install-agent-clis.sh` uses npm, pip and the Ollama installer; `agent-cli.sh` talks to a local Ollama on port 11434.
+
+## Extension points and gotchas
+
+- A new benchmark wrapper is a copy of `run_lab.sh` with a new `--bench`.
+- `setup-agent-harness.sh` overwrites `.zed/settings.json` with a Zeus server entry that points at `/home/antigravity/Cazador0/zeus`, a path that exists only on one machine.
+- `run_zeus_benchmark.py` raises when Zeus is absent and needs the `gitleaks` binary.
+- `check_provenance.py` does not detect extra files, only changed or missing listed ones.
+
+## Tests
+
+`test_runner_seed.py` runs all three `run_*.sh` wrappers and asserts the seed reaches every stage. `test_env_example.py` and `test_subprocess_env.py` touch the CLIs they wrap. No test covers `check_provenance.py`, `split_tasks.py`, `run_zeus_benchmark.py` or the agent shell helpers.
 <!-- wiki:narrative:end -->

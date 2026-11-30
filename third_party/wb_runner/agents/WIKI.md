@@ -85,5 +85,33 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`agents` has four Harbor agent classes for WorkBuddy-Bench. `OcAgent` and `CodexAgent` run stock OpenCode and Codex inside the task container. `OcHarnessAgent` and `CodexHarnessAgent` subclass them and install the editable harness before the run. Harbor loads them through the `import_path` in each harness YAML.
+
+## How it works
+
+`OcAgent` (443 lines):
+- `install` checks for the mounted `opencode` shim and `rg`, and fails with a build hint if the split mount is absent. Only `WBBENCH_OC_ALLOW_NPM_FALLBACK=1` allows an npm install, and the result is marked not comparable.
+- `run` writes an `opencode.json` from the settings preset plus a generated provider block (`wbbench`, `@ai-sdk/openai-compatible`), either through the local proxy or direct. In `local_proxy` mode the API key carries `<trial>::<route>`.
+- `_run_opencode` sets `OPENCODE_CONFIG`, then runs `opencode run --format json --thinking --dangerously-skip-permissions --model ...` and tees the stream to `/logs/agent`. `populate_context_post_run` converts events to an ATIF trajectory with token and cost totals.
+- The constructor refuses an empty `settings_preset`, because without the deny list `websearch` would be enabled and could leak benchmark material.
+
+`CodexAgent` writes a per-run `CODEX_HOME/config.toml` that points at the Responses bridge (`CODEX_BRIDGE_URL`) with `web_search = false`, then runs `codex exec` with the same bypass flags as the other runners.
+
+`OcHarnessAgent._materialize_harness` packs `skills`, `scripts`, `plugin` and `sub_agents` from `WB_HARNESS_WS` into one base64 tar, extracts it under `~/.config/opencode` and `~/harness_scripts`, and flattens `sub_agents/<n>/AGENT.md` to `agent/<n>.md`. `_inject_plugins` adds `./plugin/<name>.ts` entries to the config. `CodexHarnessAgent` packs `AGENTS.md`, `.agents`, `scripts`, `.codex`, extracts them at `/workspace` and makes a pre-agent git commit so the install does not appear in the diff.
+
+## Relationships
+
+Imports `harbor` and `workbuddy_bench.agents.*` (present only inside the WorkBuddy checkout). Env: `CODEX_BRIDGE_URL`, `VERTEX_PROXY_KEY`, `OPENCODE_*`, `WB_HARNESS_WS`.
+
+## Extension points and gotchas
+
+- The tar payload travels as one base64 shell argument, so Linux's per-argument limit (about 128 KB) caps the harness size.
+- A harness with no files returns early, so an empty workspace behaves as stock.
+- `OcAgent.name()` is `oc` and `CodexAgent.name()` is `codex`; the harness subclasses report `oc-harness` and `codex-harness`.
+
+## Tests
+
+None. These classes run only inside Harbor containers.
 <!-- wiki:narrative:end -->

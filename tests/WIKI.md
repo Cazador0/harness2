@@ -312,5 +312,39 @@ Direct files: 22 · Recursive files: 32 · Recursive code files: 22
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`tests` is the offline regression suite: 22 test files, 104 tests plus 73 subtests. It makes no model calls and needs no benchmark checkout. It pins the method's contracts (budget, blind evidence, resume, judge never scores a failed selection) and the integration seams that broke before (killed rollouts, stale caches, leaked variables). Run it with `python -m pytest tests -q`.
+
+## How it works
+
+Fixtures and fakes (the suite's scaffolding):
+
+- `harness2.demo.DemoAdapter` and `DemoProposer` run the whole loop on a two-task ledger domain. Subclasses override `call` to inject outages (`OutageProposer`, `OneOutage`), invalid edits (`InvalidEdits`, `RepairProposer`), a failing selector (`FailedSelector`) or a paid reflection (`PaidReflectionProposer`).
+- `unittest.mock.patch` replaces `Proposer._opencode`, `subprocess.run` and `Popen`, so session and launcher tests never start a process.
+- `tests/fixtures/` holds exact upstream judge sources (`*.py.txt`). Tests restore the real names, apply the bundled patch with `git apply`, load selected definitions with `ast` and replay grading offline.
+- `_FakeAdapter` in `test_task_input_identity.py` supplies only `task_prompt` and `task_files`.
+
+## Behaviour the suite pins
+
+- Budget and resume: `test_workflow.py` asserts R=4k and P=3k for k in 1 and 2, no new executions or sessions on a resume, and no selector session at k=1. Editing an adopted harness or deleting an adopted answer forces a re-run.
+- Evidence safety: a `reference_answer.txt` in task sources never reaches the work tree, and the verdict marker `"pass_rate": 1` is refused in `EXPERIENCE.md`.
+- Judging: a failed selection is never judged. Missing or non-positive criteria are ungraded, and zero passes is a valid grade (`test_baseline_judge.py`, `test_workflow.py`).
+- Retries: a retry starts from the rejected attempt's edits (`test_stage_retry.py`). An outage makes a task partial, and a healthy rerun skips finished work (`test_proposer_failures.py`).
+- Identity: a changed prompt or source file re-rolls a rollout and drops old mode records (`test_task_input_identity.py`).
+- Secrets: launchers keep only the variables they need (`test_subprocess_env.py`).
+- JobBench: a rollout killed at the time limit says so in its trajectory. Rollouts get separate npm, Python and temp directories.
+- LAB: conflicting fenced verdicts retry, and nested deliverables keep their relative paths.
+- Side modules: `test_manifest.py`, `test_pareto.py`, `test_sandbox_guards.py`, `test_file_editor.py`, `test_golden_pr.py`, `test_zeus_*.py`.
+
+## Relationships
+
+Imports `harness2.core.*`, `harness2.benchmarks.{lab,jobbench}`, `harness2.config`, `harness2.demo`. Reads `dependencies/ASSETS.json`, `third_party/patches/*.diff` and `third_party/licenses/job-bench-eval.LICENSE`, and checks their SHA-256 values against the fixtures' `PROVENANCE.json`. `test_runner_seed.py` runs `scripts/run_*.sh` and the judge and report CLIs.
+
+## Extension points and gotchas
+
+- Two tests fail without a local Zeus checkout at `ZEUS_DIR`: `test_bridge_availability` and `test_e2e_benchmark_adaptation_cycle`. The other 102 pass in about 45 seconds here.
+- `test_zeus_harness_e2e.py` is the only test that calls `run_selection` directly, and it asserts the Zeus fallback path.
+- Untested: `core/selection.assign_ids`, `core/tree.validate` as units, `install.py`, `preflight.py`, `cli/setup.py`, `cli/bridge.py`, `wb_render.py`, `WbAdapter`.
+- A fixture edit changes its SHA-256 and fails `setUp`, so update `PROVENANCE.json` and `dependencies/ASSETS.json` together.
 <!-- wiki:narrative:end -->

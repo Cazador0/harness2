@@ -94,5 +94,44 @@ _None._
 - Tests that import this folder: [`tests/test_jobbench_worker_failure.py`](../../tests/test_jobbench_worker_failure.py), [`tests/test_workflow.py`](../../tests/test_workflow.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`cli` holds the seven console commands. They turn flags into an adapter and a proposer, call `core`, and print the next command to run. The callers are users and the `scripts/run_*.sh` wrappers.
+
+## How it works
+
+1. `run_sweep.main` (`harness2`) parses flags, builds an adapter with `_common.make_adapter`, and in `--dry-run` only prints the task stream and namespaces. A real run calls `preflight.require_ready(adapter, judge=True)`, then `_check_identity`, builds a `Proposer`, and calls `schedule.run_sweep` with `pool_policy="finals"`. It writes a sweep record under `<runs_root>/_sweeps/`.
+2. `judge.main` (`harness2-judge`) reads every `summary.json` in the namespace, calls `core.judge.judge_selections` with 8 workers and merges rows into `judged.json`. With `--bases` it scores the base executions into `base_judged.json`.
+3. `report.main` (`harness2-report`) reads `judged.json` for each k, adds spend and fallback counts from the summaries, and prints `core.report.render`.
+4. `setup.main` clones and patches OpenCode and the chosen benchmark, installs Bun and `uv` environments, fetches data, and for `--substrate cx` installs Codex.
+5. `check.main` runs `preflight.check` and prints `FAIL:` lines or `Ready:`.
+6. `demo.main` runs `schedule.run_domain` on the local demo adapter.
+7. `bridge.main` writes a LiteLLM config and replaces itself with `litellm` to serve a Responses endpoint for Codex on Vertex.
+
+## Key data structures
+
+No classes. `_common.py` defines the on-disk conventions that sweep, judge and report share: `runs_root_for` (`<runs>/<bench>/adapt`), `summary_namespace` (always the `agg` namespace, which holds `summary.json` for both modes), `library_root_for`, and `parse_modes`.
+
+## Algorithms and business logic
+
+- `_check_identity` (run_sweep.py:209) writes `config.json` with method version, executor, improver and judge models, project, endpoints, split, task list, seed. A mismatch on a later run raises "choose a new HARNESS2_RUNS_DIR". This stops resumed runs from mixing models.
+- Exit codes: 0 all tasks ok, 2 some tasks failed, 1 a domain died or zero tasks were scheduled.
+- `judge._merge` keeps an existing graded row when a re-judge of the same selection fails, and replaces rows when the chosen run or `selected_at` changed.
+- `judge` refuses a different judge model than `config.json` recorded.
+- `bridge._endpoint` keeps one port and one generated token in `bridge.json` (mode 0600) so the Codex config stays valid.
+
+## Relationships
+
+Imports `core.schedule`, `core.proposer`, `core.judge`, `core.report`, `config`, `install`, `preflight`, `demo`, and lazily `benchmarks.jobbench`, `benchmarks.lab`, `benchmarks.workbuddy`. Reads settings through `config`. Network: none directly; `bridge` serves HTTP on `127.0.0.1` by default.
+
+## Extension points and gotchas
+
+- A new benchmark needs a branch in `_common.make_adapter`, `BENCHES` and `setup.py`.
+- `run_sweep` has no flag for `only_tasks`, although `schedule.run_sweep` accepts it.
+- `check.py` and `setup.py` use plain `argparse` and do not share `C.HelpFormatter`.
+- The bridge binds `0.0.0.0` only if asked, for WorkBuddy containers.
+
+## Tests
+
+`test_runner_seed.py` runs the real shell wrappers and the judge and report CLIs on seeded summaries. `test_baseline_judge.py` runs the judge CLI, with and without `--bases`, on cached LAB scores. `test_workflow.py` covers `judge_selections`. `setup`, `bridge` and `check` have no test.
 <!-- wiki:narrative:end -->

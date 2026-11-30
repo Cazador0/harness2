@@ -23,5 +23,33 @@ Direct files: 2 · Recursive files: 5 · Recursive code files: 0
 | [`_defaults.yaml`](_defaults.yaml) | YAML | 32 | 1594 | keys: harness |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+This folder is the WorkBuddy harness family for stock OpenCode 1.14.18. It defines the agent class, the tool deny list, the container mount image and the pinned version. The `oc-harness` family (a sibling folder) mirrors it and swaps only the agent class. Setup copies the tree into the WorkBuddy checkout.
+
+## How it works
+
+- `_defaults.yaml` names the harness `opencode`, sets `import_path: workbuddy_bench.agents.oc_agent:OcAgent`, protocol `openai`, and a mount named `opencode` at `/opt/opencode` built from `docker/Dockerfile`. `OPENCODE_MAX_TURNS` is null because OpenCode has no turn cap.
+- `versions/1.14.18.yaml` sets `OPENCODE_VERSION`, points `settings_file` at `presets/settings/v1_14.json` and sets env: autoupdate and telemetry off, and `OPENCODE_DISABLE_PROJECT_CONFIG=1` so a task repository cannot add config.
+- `presets/settings/v1_14.json` allows all tools (`"*": "allow"`) and denies `websearch`, `codesearch`, `question` and `plan_exit`. It disables autoupdate and sharing.
+- `docker/Dockerfile` installs `opencode-ai@<version>` on `node:20-slim`, bakes in ripgrep 14.1.1 and writes a launcher shim. The image is built `FROM scratch` as a mount. The build fails if the entrypoint cannot be resolved.
+- `CONFIG.md` (6 lines) states that base and adaptive harnesses share the binary and tool policy.
+
+## Key data structures
+
+The YAML keys `harness.name`, `import_path`, `protocol`, `params`, `mount`, `settings_file`, `env`. The preset JSON keys `permission` and `tools`.
+
+## Relationships
+
+Read by WorkBuddy's harness loader and by `OcAgent`, which refuses to start without a non-empty preset. `harness2/config.py` sets `WB_OC_HARNESS_VER = "1.14.18"`, and `setup` runs `build-harness-mounts.sh --harness opencode/1.14.18`. Network: the Dockerfile fetches npm packages and ripgrep from GitHub at build time only.
+
+## Extension points and gotchas
+
+- New OpenCode versions need a new `versions/<ver>.yaml` and a preset, with no shared default by design.
+- Ripgrep is baked in because the task containers have no outside network and OpenCode would otherwise try to download it at run time.
+- The `oc-harness` YAML repeats this file. Edit both.
+
+## Tests
+
+None. `preflight.check` confirms the harness is registered and the solver and judge model files match.
 <!-- wiki:narrative:end -->

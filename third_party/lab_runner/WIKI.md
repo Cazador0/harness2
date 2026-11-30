@@ -23,5 +23,25 @@ Direct files: 2 · Recursive files: 12 · Recursive code files: 9
 | [`PROVENANCE.md`](PROVENANCE.md) | Markdown | 11 | 598 | harvey-labs runner assets |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`lab_runner` is the overlay that lets Harness² run LAB (harvey-labs) tasks. Setup copies three subfolders into the LAB checkout: `opencode/` to `opencode/`, `tts_lab/` to `external/tts_lab/` and `adapt_runs_cx/` to `external/adapt_runs_cx/`. Files here import modules that exist only in the LAB checkout (`harness.run`, `utils.stdio`, `external.tts_lab`), so they do not run in place. `PROVENANCE.md` and `LICENSE` (MIT) travel with them.
+
+## How it works
+
+`harness2/install.py:overlays` copies each pair with `shutil.copytree`, ignoring `__pycache__`, `*.pyc` and `PROVENANCE.md`. `harness2/benchmarks/lab.py` then starts `opencode/run_opencode.py` or `external/adapt_runs_cx/run_codex_lab.py` as a subprocess, one per rollout, and reads the results directory they write. The sub-pages cover each runner.
+
+## Relationships
+
+Depends on the LAB checkout pinned in `harness2/config.py`. Called by `LabAdapter._launch_oc` and `_launch_cx`. `lab.py:preflight` fails if `opencode/run_opencode.py` or `external/adapt_runs_cx/run_codex_lab.py` is missing. Checksums live in `dependencies/ASSETS.json`.
+
+## Extension points and gotchas
+
+- A new LAB executor means a new subfolder, a new pair in `install.overlays` and a launcher in `lab.py`.
+- Never read `criteria` from `task.json` in these files. `tts_lab/config.py` pops it for every caller.
+- Edits need a new hash in `ASSETS.json` (`python scripts/check_provenance.py`).
+
+## Tests
+
+`tests/test_lab_judge_patch.py`, `test_lab_nested_deliverables.py` and `test_subprocess_env.py` (LAB launcher environment) cover the adapter side. The runners themselves are untested offline.
 <!-- wiki:narrative:end -->

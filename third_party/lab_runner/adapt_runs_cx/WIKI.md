@@ -41,5 +41,36 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`run_codex_lab.py` (392 lines) runs one LAB task through the Codex CLI and writes the results layout that LAB's `run_eval` scores. It is the Codex twin of `lab_runner/opencode/run_opencode.py`. `LabAdapter._launch_cx` starts it.
+
+## How it works
+
+1. `main` refuses to run without `--task` and `--run-id`, or without the Codex binary (`ADAPT_LABCX_CODEX_BIN`, default `~/.local/bin/codex`). `--reap-hours` instead deletes stale scratch directories.
+2. It makes `<scratch>/lab/<label>__<pid>/ws` with `documents/` (copied from the task, made read-only, mode 0444) and `output/`.
+3. `install_harness` copies `AGENTS.md`, `.agents`, `scripts` and `.codex` from the harness directory, then copies `read_doc.py` last so a harness cannot shadow it.
+4. It writes a per-run `CODEX_HOME/config.toml` that points Codex at the configured Responses endpoint (`ADAPT_LABCX_BASE_URL`), then runs `codex exec` with `timeout --kill-after=30s`, `--dangerously-bypass-approvals-and-sandbox`, `--dangerously-bypass-hook-trust`, `--ephemeral` and `--json`.
+5. It copies `ws/output/**` to `<run dir>/output`, parses the session stream (`parse_session`), counts documents touched (`doc_coverage`) and writes `metrics.json` last.
+
+## Algorithms and business logic
+
+- `metrics.json` is the completion record. If the stream has no parseable events the script returns 2 and does not write it, so a dead model chain is never cached as finished.
+- Exit 0 with an empty `output/` becomes exit 1.
+- `_require_scratch` and `run_dir_for` refuse paths outside the scratch root, `..` ids and results roots under `/tmp/`.
+- `SIGTERM`, `SIGINT` and `SIGHUP` raise `SystemExit` so the `finally` block removes the scratch directory and `CODEX_HOME`.
+
+## Relationships
+
+Imports `external.tts_lab.config` (LAB checkout after overlay). Env: `ADAPT_LABCX_SCRATCH`, `ADAPT_LABCX_RESULTS`, `ADAPT_LABCX_CODEX_BIN`, `ADAPT_LABCX_BASE_URL`, `ADAPT_LABCX_MODEL`, `ADAPT_LABCX_TIMEOUT`, `LAB_DOC_PARSER`, plus the proxy API variable the Codex config names. Reads `opencode/scripts/read_doc.py` from the LAB checkout.
+
+## Extension points and gotchas
+
+- `config.json` hardcodes `"codex_version": "codex-cli 0.144.6"`. It does not read the binary, so the field can be wrong after an upgrade.
+- `doc_coverage` counts a document as read when its relative path appears anywhere in the raw session text.
+- The workspace copy of `output/` is graded, but stray files elsewhere in the workspace are only listed (`workspace_scratch_files`, first 200).
+
+## Tests
+
+No test imports it. `test_subprocess_env.py` checks the LAB launcher environment that starts it.
 <!-- wiki:narrative:end -->

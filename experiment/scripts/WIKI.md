@@ -43,5 +43,40 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`scripts` holds the two Python helpers that tie the OCaml prototype in `experiment/` to the Python release. `parity.py` proves both implementations produce the same artifacts. `export_prompt.py` lets OCaml reuse the Python prompt text. Developers run them from the repository root.
+
+## How it works
+
+`parity.py --k 1 2 3` (default) does this for each k:
+
+1. Build the OCaml binary with `dune build` if `_build/default/bin/main.exe` is missing.
+2. Run `python -m harness2.cli.demo --output py-k<k> --k <k>` and `main.exe demo --output ml-k<k> --k <k>` in a temp work directory.
+3. Compare `demo.json`, every `summary.json` (status, errors, stage labels, finals, similarity, ledger R and P with label order), the selection keys in `SELECTION_KEYS`, and the file trees `executions`, `library` and `base`. Absolute paths are replaced by `<ROOT>`.
+4. Print `IDENTICAL` or the count and first 40 differences. The exit code is 1 on any difference.
+
+`export_prompt.py --work "..." <stage> <args>` builds a `BenchPrompts` and prints `prompts.propose`, `aggregate`, `compose_round`, `select` or `experience` for the OpenCode surface. OCaml calls it when `--prompts python` is set (`Prompts.Python_export`).
+
+## Key data structures
+
+`SELECTION_KEYS` (14 fields) and `LEDGER_KEYS` (R, expected_R, P, expected_P, rollouts, sessions) define what counts as identical. `files(root, sub)` maps relative path to text for a subtree.
+
+## Algorithms and business logic
+
+Absolute paths are normalised before comparing. The pool's `harness.diff` is not compared, because OCaml writes a plain LCS diff. `export_prompt.py` always uses `pool_kind="finals"` for selection.
+
+## Relationships
+
+Imports `harness2.core.prompts`, `harness2.core.spec` and `harness2.substrate.opencode` (path added with `sys.path.insert`). Runs `dune`, the OCaml binary and the Python demo as subprocesses. Writes only to a temp or `--work` directory.
+
+## Extension points and gotchas
+
+- A new compared artifact needs a `compare(...)` call in `main` and, for selection fields, an entry in `SELECTION_KEYS`.
+- `export_prompt.py` covers only the OpenCode surface and `BenchPrompts(work=...)`, so Codex prompts and benchmark overlays cannot be exported.
+- The Zeus hooks in Python are absent from the OCaml port. Parity holds only while Zeus is unavailable.
+
+## Tests
+
+No pytest covers these scripts. `parity.py` is itself the check; the README reports IDENTICAL for k=1, 2 and 3. The OCaml side has `dune test` (see `experiment/test`).
 <!-- wiki:narrative:end -->

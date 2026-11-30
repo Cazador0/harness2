@@ -37,5 +37,30 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`scripts` holds `read_doc.py`, the document reader that replaces OpenCode's `read` tool for binary files in LAB runs. The agent runs `python3 scripts/read_doc.py <path>` and gets text from `.docx`, `.pdf`, `.pptx` or `.xlsx`. The runners copy it into every workspace last, so a harness cannot shadow it.
+
+## How it works
+
+`main` resolves the path and checks that it is a file. An extension outside `docx, pdf, pptx, xlsx` is printed as UTF-8 text. For the four binary types it picks a mode from `--in` or `LAB_DOC_PARSER` (default `sandbox`):
+
+- `sandbox`: `parse_in_sandbox` runs a throwaway podman container on image `lab-sandbox:latest` (`LAB_SANDBOX_IMAGE`) with networking off, all capabilities dropped, privilege escalation disabled and the file mounted read-only. It calls `parse-doc <ext> <path>` with a 180 s timeout. `XDG_DATA_HOME` is removed from the environment because rootless podman keeps its image store there.
+- `host`: `parse_on_host` imports `parse_doc` from `sandbox/parsers/` in the LAB checkout (found through `LAB_BENCH_ROOT` or by walking up) and calls the parser in process.
+
+Parse errors go to stderr with exit 1. Podman's `level=warning` lines are dropped so a real error stays readable.
+
+## Relationships
+
+Used by `lab_runner/opencode/render.py` (`ADAPTER_SCRIPTS`) and `lab_runner/adapt_runs_cx/run_codex_lab.py` (`READ_DOC`). Needs podman and the `lab-sandbox` image for sandbox mode. Reads the document path given and nothing else.
+
+## Extension points and gotchas
+
+- Host mode parses untrusted document bytes in the runner's own Python process. Sandbox mode keeps them in a container with no network.
+- A missing parser directory returns exit 1 with a message to set `LAB_BENCH_ROOT`.
+- Without this script, the runners' own comment warns that every binary read returns noise.
+
+## Tests
+
+None.
 <!-- wiki:narrative:end -->

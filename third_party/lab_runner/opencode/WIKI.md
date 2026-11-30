@@ -82,5 +82,36 @@ Direct files: 6 · Recursive files: 7 · Recursive code files: 6
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+This folder runs one LAB task through OpenCode and writes the `results/<run_id>/` layout that LAB's `run_eval` scores. It reuses LAB's task loader, system prompt, skills and document parser, and swaps in OpenCode's agent loop. `LabAdapter._launch_oc` starts `run_opencode.py` as a subprocess, once per rollout. Files import `harness.run` and `utils.stdio` from the LAB checkout, so they work only after the overlay copy.
+
+## How it works
+
+`run_opencode.py:main` (line 180):
+
+1. Load the task (`load_task`), create `results/<run_id>/workspace` with `documents/` (read-only copies) and `output/`.
+2. `render_tree` (render.py:331) writes the harness into the workspace. A directory with `systemprompt.md` is a tree. A file or an `AGENTS.md`-only directory is a legacy single body. No harness means the base harness. Subagents need `--allow-subagents`.
+3. `tool_map` builds the `opencode.json` tool gate. In `base` mode it denies `*` first, then allows the LAB tool names plus `skill` and `task` when the tree needs them, because the ruleset resolves the last matching rule.
+4. `write_config` and `build_env` set `OPENCODE_PERMISSION` (deny outside the workspace), `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX=64000`, `LAB_DOC_PARSER` and the Vertex location.
+5. `invoke` runs `bun run src/index.ts run ...` under `timeout --kill-after=30s`. Up to `--max-continue` (2) nudges resume the same session when the agent stops early. A final reply of exactly `DONE` with files in `output/` ends it.
+6. `session.parse` folds the JSON event stream into steps, tokens, cost and tool calls. `to_transcript` writes `transcript.jsonl`. `doc_coverage` counts documents read. `metrics.json` is written last.
+
+## Key data structures
+
+`render.RenderResult` (prompt, agent, base and harness skills, subagents, scripts, plugins, plugin tools, mode). `ENV_DELTA` is the only adapter-owned prompt text: it says paths are absolute, deliverables go to `output/<name>` and binary documents need `scripts/read_doc.py`. `RESERVED_SCRIPTS` is `{read_doc.py}` and `RESERVED_SKILLS` is the base skill set, so a harness cannot override them.
+
+## Relationships
+
+Imports `harness.run`, `harness.tools`, `utils.stdio` (LAB). `render_tree.py` re-exports `render.py` under an older name. `__init__.py` is a docstring. Env: `OPENCODE_DIR`, `LAB_BENCH_ROOT`, Vertex project and location. Runs `bun` and the OpenCode source.
+
+## Extension points and gotchas
+
+- `DEFAULT_OPENCODE_DIR` reads `OPENCODE_DIR` and falls back to an empty path. Without it or `--opencode-dir` the run exits.
+- The per-run `.opencode/node_modules` is deleted unless `--keep-node-modules`, since it exhausts inodes at sweep scale.
+- Key order in the permission and tool maps matters because the last matching rule wins.
+
+## Tests
+
+No offline test runs it. `test_lab_nested_deliverables.py` and `test_subprocess_env.py` exercise `LabAdapter` around it.
 <!-- wiki:narrative:end -->

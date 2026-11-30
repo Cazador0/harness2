@@ -392,5 +392,52 @@ _None._
 - Tests that import this folder: [`tests/test_baseline_judge.py`](../../tests/test_baseline_judge.py), [`tests/test_jobbench_worker_failure.py`](../../tests/test_jobbench_worker_failure.py), [`tests/test_lab_judge_patch.py`](../../tests/test_lab_judge_patch.py), [`tests/test_lab_nested_deliverables.py`](../../tests/test_lab_nested_deliverables.py), [`tests/test_manifest.py`](../../tests/test_manifest.py), [`tests/test_pareto.py`](../../tests/test_pareto.py), [`tests/test_proposer_failures.py`](../../tests/test_proposer_failures.py), [`tests/test_proposer_session_errors.py`](../../tests/test_proposer_session_errors.py), [`tests/test_requested_mode_resume.py`](../../tests/test_requested_mode_resume.py), [`tests/test_runner_seed.py`](../../tests/test_runner_seed.py), [`tests/test_sandbox_guards.py`](../../tests/test_sandbox_guards.py), [`tests/test_stage_retry.py`](../../tests/test_stage_retry.py), [`tests/test_subprocess_env.py`](../../tests/test_subprocess_env.py), [`tests/test_task_input_identity.py`](../../tests/test_task_input_identity.py), [`tests/test_workflow.py`](../../tests/test_workflow.py), [`tests/test_zeus_bridge.py`](../../tests/test_zeus_bridge.py), [`tests/test_zeus_harness_e2e.py`](../../tests/test_zeus_harness_e2e.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`core` is the method: Propose, Probe, Compose, blind selection and the experience library. It knows nothing about a specific benchmark or agent framework. Both arrive through `spec.py`: a `BenchSpec` value plus a `BenchmarkAdapter` object. The callers are `harness2/cli/*`, the adapters in `harness2/benchmarks/`, `harness2/demo.py` and `scripts/run_zeus_benchmark.py`.
+
+## How it works
+
+1. `schedule.run_sweep` (schedule.py:848) orders the task stream by domain, runs domains in a thread pool, and calls `run_domain` (737). `run_domain` calls `run_task` (619) once per task and keeps the library prefix right with `Library.retain`.
+2. `run_task` resumes from `summary.json` if `_resume` (380) accepts it. Otherwise it rolls `base1..basek` (`_roll_bases`, 473), then calls `_run_one_mode` (523) per mode.
+3. `recursion.run_mode` (580) dispatches to `run_parallel` (354) or `run_sequential` (463). Both call `_run_stage` (141), which builds evidence with `context.build`, asks the `Proposer` for an edit and reads the harness tree back.
+4. `selection.selection_pool` (93) picks the k finals. `run_selection` (268) or `trivial_selection` (378, k=1) chooses one. `reflect_adoption` (420) distils a lesson and `Library.add` stores it.
+5. `judge.judge_selections` and `report.summarise` run later, from the CLI, on saved `summary.json` files.
+
+## Key data structures
+
+- `spec.BenchSpec`: frozen cell description (`runs_root`, `install_mode`, `leak_globs`, `obs_trunc` at least 10,000, `reserved_scripts`). `BenchPrompts.__post_init__` rejects the words benchmark, evaluation, grader, rubric and score in six of its text fields, so prompts describe the work and never its measurement.
+- `spec.RunView`: label, run id, run dir, `ok`, `delivered`. It never carries a score.
+- `tree.Tree`: `dict[rel path, text]`, limited to the surface in a `SurfaceSpec`.
+- `recursion.Stage` and `ModeResult`: one improver stage and one mode's stages, trees, rollouts, finals and ledger.
+- `selection.Selection`: chosen id and label, `id_map` (anon id to label), `dropped`, `ok`, `fallback`, `usd`, `experience`.
+- `ledger.Ledger`: rollout and session entries; `assert_identity` demands R=4k, P=3k and no duplicate label.
+- `library.Library`: `<root>/<domain>/INDEX.md` plus `harnesses/<task>/{harness/,EXPERIENCE.md}`.
+- `judge.Scored`: `n_passed`, `n_criteria`; a judge failure leaves both None.
+
+## Algorithms and business logic
+
+- Anonymous ids come from `sha1(task|k|mode)` seeding a shuffle of the sorted labels (selection.py:71), so reruns map the same way.
+- `_render_pool` drops candidates with no deliverable. For state-only tasks it falls back to trajectories (`evidence = "trajectory"`).
+- A failed selector uses `_fallback` (237): first sorted label of the pool. The base-label branch is unreachable because the pool never holds `base*` labels.
+- `run_stage` retries a rejected proposal once (`STAGE_ATTEMPTS = 2`) with the rejection text appended. The retry sees the first attempt's edits.
+- `runmark.fingerprint` hashes a harness tree. Resume checks the summary's task-input digest, the chosen harness fingerprint and the chosen run directory before it skips a task.
+- Evidence guards: `assert_no_leak_paths` (context.py:426) matches `leak_globs`. `assert_no_grader_verdicts` (481) matches seven marker strings such as `"pass_rate"` in file names and text files.
+
+## Relationships
+
+Imports `harness2.config` (spec.py, proposer.py). `substrate/*` and `benchmarks/*` import `core.tree`, `core.runmark` and `core.spec`. The Zeus bridge is imported lazily at context.py:171, library.py:156 and selection.py:352. `proposer.py` runs the `claude` CLI or `bun` with the OpenCode checkout and reads `HARNESS2_*`, `GOOGLE_CLOUD_*` values through `config`. It writes audit files under `audit_dir`.
+
+## Extension points and gotchas
+
+- A new benchmark needs one `BenchmarkAdapter`; nothing in `core` changes.
+- `pareto.py`, `sandbox.py` and `manifest.py` (except `report.create_manifest`) have no caller outside tests. `manifest.py:247` holds a non-raw string with `\|`, which prints a SyntaxWarning.
+- `zeus_bridge.py` defaults `ZEUS_DIR` to a machine-specific path. selection.py:365 swallows all exceptions from the Zeus pick.
+- `Selection.fallback` is never read outside selection.py, so the report cannot show selector fallbacks. Its "fell back" count is the number of improver stages that inherited the harness.
+- `_call_fingerprint` hashes every file in the context directory, so a changed Zeus answer changes the cache key.
+- `prompts.py` is 1,163 lines of prompt text. Edits there change the cache key of every session.
+
+## Tests
+
+`test_workflow.py` pins the budget (R=4k, P=3k), resume, library prefix, and that a failed selection is never judged. `test_stage_retry.py`, `test_proposer_failures.py`, `test_proposer_session_errors.py`, `test_task_input_identity.py` and `test_requested_mode_resume.py` cover retries, outages and resume. `test_manifest.py`, `test_pareto.py`, `test_sandbox_guards.py` and `test_zeus_*` cover the side modules. No test calls `assign_ids` or `tree.validate` directly.
 <!-- wiki:narrative:end -->

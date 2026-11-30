@@ -23,5 +23,30 @@ Direct files: 3 · Recursive files: 12 · Recursive code files: 1
 | [`run_benchmark_codex_cli_adapt.sh`](run_benchmark_codex_cli_adapt.sh) | Shell | 559 | 20526 | Derived from the upstream JobBench runner; see PROVENANCE.md for changes. |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`jb_runner` carries the one JobBench launcher that Harness² still vendors: `run_benchmark_codex_cli_adapt.sh` (559 lines), derived from upstream `eval/run_benchmark_codex_cli.sh`. It runs JobBench tasks through the Codex CLI, one temp workspace per task. The Python adapter `harness2/benchmarks/jobbench.py` calls it for the `cx` substrate. The OpenCode launcher was replaced by the first-party `harness2/benchmarks/jb_opencode_runner.py`.
+
+## How it works
+
+1. The adapter sets environment variables: `BENCHMARK_MODELS` (required), `TASK_IDS`, `TASKS_BASE_DIR`, `HARNESS_RENDER_DIR`, `TIMEOUT_PER_TASK` (default 3600 s), `MAX_CONCURRENT_PER_MODEL` (default 1), `HARNESS2_CODEX_BIN`.
+2. `find_task_dirs` lists `<profession>/task<N>/task_folder` under `TASKS_BASE_DIR`, or only the ids in `TASK_IDS`.
+3. For each task and model the script copies the task folder into `/tmp/codex_benchmark_workspace/<task>_<model>_<pid>` (line 248), and copies the harness entries (`AGENTS.md`, `.agents`, `scripts`, `.codex`) from `HARNESS_RENDER_DIR`.
+4. It runs `codex exec` through an inline Python block (line 313) under `timeout`, with `--dangerously-bypass-approvals-and-sandbox`, `--dangerously-bypass-hook-trust`, `--ephemeral` and `--json`. The event stream goes to a trajectory file per attempt.
+5. It records each attempt in a TSV index (status, exit code, session id, times). An exit 0 with an empty output directory counts as failure (lines 361 to 364). Exit 124 is a timeout.
+6. Output moves to `model_output/<model>/` and the temp workspace is deleted. `INT` and `TERM` traps kill the whole child process tree.
+
+## Relationships
+
+Called from `harness2/benchmarks/jobbench.py` (`CX_RUNNER`, `_launch_codex`), which passes `LABEL`, `TASK_IDS` and one model per call. Its provenance and the checksum in `dependencies/ASSETS.json` are verified by `scripts/check_provenance.py`. Subfolders `codex_base_harness/` and `harness_baseline_oc/` hold the unmodified baseline harness trees that the adapter uses as the starting point (`CX_BASE_HARNESS`, `OC_BASE_HARNESS`). Network: whatever the Codex endpoint in `HARNESS2_CODEX_BASE_URL` allows.
+
+## Extension points and gotchas
+
+- The final `mv "$temp_output_dir"/*` does not move dotfiles.
+- The script is forked from upstream and kept close to it. Changing it needs a new hash in `ASSETS.json`.
+- `harness_baseline_oc/harness.yaml` labels guardrails and skills both as c6 and calls c2 "context_policy", which differs from the README's component list. No Python or shell file in this repository reads that file, so the labels have no effect.
+
+## Tests
+
+None directly. `test_jobbench_*` cover the Python OpenCode launcher. Nothing covers this script. `test_runner_seed.py` covers the `scripts/` wrappers.
 <!-- wiki:narrative:end -->

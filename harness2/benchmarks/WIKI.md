@@ -284,5 +284,46 @@ _None._
 - Tests that import this folder: [`tests/test_golden_pr.py`](../../tests/test_golden_pr.py), [`tests/test_jobbench_killed_rollout.py`](../../tests/test_jobbench_killed_rollout.py), [`tests/test_jobbench_rollout_isolation.py`](../../tests/test_jobbench_rollout_isolation.py), [`tests/test_jobbench_worker_failure.py`](../../tests/test_jobbench_worker_failure.py), [`tests/test_lab_judge_patch.py`](../../tests/test_lab_judge_patch.py), [`tests/test_lab_nested_deliverables.py`](../../tests/test_lab_nested_deliverables.py), [`tests/test_subprocess_env.py`](../../tests/test_subprocess_env.py), [`tests/test_task_input_identity.py`](../../tests/test_task_input_identity.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`benchmarks` adapts three public benchmarks to the `BenchmarkAdapter` protocol in `core/spec.py`: JobBench (`jobbench.py`), LAB (`lab.py`) and WorkBuddy-Bench (`workbuddy.py`, with `wb_render.py`). Each adapter lists tasks, hides the answer key, runs a rollout, extracts deliverables and calls the upstream judge. `core` and `cli/_common.py` are the callers.
+
+## How it works
+
+- `tasks.discover(bench, subset)` walks the checkout under `dependencies/` and returns `task_id -> domain`. `select` applies an optional train/test split file.
+- `task_prompt` and `task_files` give the model-visible task. LAB drops `criteria` from `task.json` (`_task_json`). JobBench reads only `TASK_INSTRUCTIONS.txt`. WorkBuddy reads `instruction.md`.
+- `execute(task_id, harness_dir, run_id)` is idempotent. It compares a completion marker (`runmark`), the harness fingerprint, the task-input digest and an output fingerprint. If all match, the old run is reused. Otherwise it deletes the run and rolls again through the substrate launcher.
+- `trajectory`, `deliverable_files` and `deliverable_text` give the proposer and selector their only view of a run.
+- `score(run_dir, task_id)` shells out to the upstream judge. It returns `{n_passed, n_criteria, all_pass}` or None.
+
+## Key data structures
+
+- `jobbench.JobBenchAdapter`, `lab.LabAdapter`, `workbuddy.WbAdapter`: one instance per cell. `make_spec`, `lab_spec` and `spec_for` build `BenchSpec` values with `leak_globs` such as `RUBRICS.json`, `task.json`, `tests/**`.
+- `workbuddy.Subset`: dataset id, domain field and scoring kind for `office`, `web`, `code`.
+- `golden_pr.GoldenPRTask`, `GoldenPRResult`, `GoldenPRAdapter`: a private-repo replay benchmark (clone at base commit, run a test command, capture the diff). Only tests call it.
+
+## Algorithms and business logic
+
+- A judge failure is None and never 0. JobBench builds a real zero for a run with no output (`_no_output_score`, from rubric weights). WorkBuddy returns None when the provider killed the run before any artifact.
+- JobBench quarantines judge details that show a transport failure by renaming them `.judge_failed`, and refuses partial details.
+- `wb_render._admit` allows only the listed paths of the subset (`ALLOWLIST` covers `office`, `web`, `code` and `sec`) and `FORBIDDEN` lists verifier files. Every read goes through it, so the selector never reads `score.json`.
+- WorkBuddy rolls k replicates as one Harbor batch (`execute_many`, `run_batch`), with per-substrate slots (`MAX_JOBS`) and a process-group kill on timeout.
+- `jb_opencode_runner.py` stages a workspace in `/tmp/hevo_ws`, gives each rollout its own npm prefix, Python user base and temp dir, retries up to `MAX_RETRIES` (default 2) and appends an error event when the executor exits non-zero.
+- WorkBuddy scores map a unit float to `round(score*100)` of 100.
+
+## Relationships
+
+Imports `core.spec`, `core.runmark`, `core.tree`, `substrate.*`, `config`. Runs upstream code under `dependencies/*` as subprocesses (`JB_JUDGE_PYTHON`, `LAB_PYTHON`, `uv run ./scripts/run.sh`). Reads task data and writes run stores under `runs/<bench>/`. JobBench judging calls the gcloud CLI for a Vertex access value unless an API key is configured.
+
+## Extension points and gotchas
+
+- A new benchmark: one adapter class, a `BenchSpec`, a prompt profile (`BenchPrompts`), a branch in `cli/_common.py`.
+- `_EXTRACT_CACHE` in jobbench.py is a module-level dict keyed by run path.
+- `jb_opencode_runner.py` fixes `TEMP_BASE = /tmp/hevo_ws`, so two users on one host share that path.
+- `_job_yaml` writes the Codex proxy API key value into a temporary YAML under the WorkBuddy checkout. `run_batch` deletes the file in a `finally` block. A killed process can leave it behind, and `sweep_orphans` removes files with the `_ab-` prefix after 24 hours.
+- `workbuddy.py:41` imports `order_graded_first` from `core.selection`, a use outside selection.
+
+## Tests
+
+`test_jobbench_*` pin rollout isolation, killed-rollout notes and worker failures. `test_lab_judge_patch.py` and `test_lab_nested_deliverables.py` run the pinned LAB judge fixtures offline. `test_task_input_identity.py` covers re-rolls on changed prompts. `test_golden_pr.py` covers `golden_pr.py`. `test_subprocess_env.py` checks the environment of `workbuddy.run_batch`. `wb_render.py`, `WbAdapter` and the WorkBuddy score reader have no direct test.
 <!-- wiki:narrative:end -->

@@ -24,5 +24,28 @@ Direct files: 2 · Recursive files: 15 · Recursive code files: 4
 | [`PROVENANCE.md`](PROVENANCE.md) | Markdown | 11 | 626 | workbuddy-bench runner assets |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`wb_runner` is the overlay that lets Harness² run WorkBuddy-Bench (Tencent/workbuddy-bench) with an editable harness. Setup copies two subfolders into the WorkBuddy checkout: `agents/` to `src/workbuddy_bench/agents/` and `configs/harnesses/` to `configs/harnesses/`. The Python side is `harness2/benchmarks/workbuddy.py`. `PROVENANCE.md` and `LICENSE` travel with the files.
+
+## How it works
+
+1. `harness2-setup wb` clones the pinned WorkBuddy revision, applies `patches/workbuddy-bench-runtime.diff`, then `install.overlays` copies this folder (ignoring `__pycache__`, `*.pyc`, `PROVENANCE.md`).
+2. `WbAdapter` writes a job YAML (`_job_yaml`, workbuddy.py:493). OpenCode base runs name `opencode/<ver>`, OpenCode runs with an edited harness name `oc-harness/<ver>`, and Codex runs name `codex-harness/<ver>`. The staged harness goes in as `WB_HARNESS_WS`.
+3. Harbor builds the container, mounts the pinned CLI, and runs the agent class named by `import_path` in the harness YAML. `agents/` installs the harness files into the container and starts the CLI.
+4. The verifier writes `verifier/score.json`, which `WbAdapter.score` reads.
+
+## Relationships
+
+Depends on the WorkBuddy checkout and its `harbor` package (`BaseInstalledAgent`, `BaseEnvironment`). `preflight.check` imports `workbuddy_bench.runner.harness_adapters` and asserts that `opencode`, `oc-harness` and `codex-harness` are all registered, which the runtime patch provides. Files here are hashed in `dependencies/ASSETS.json`.
+
+## Extension points and gotchas
+
+- A new harness version needs `configs/harnesses/<family>/versions/<ver>.yaml` and, for OpenCode, a settings preset.
+- Empty `WB_HARNESS_WS` reproduces stock OpenCode or Codex exactly, which is the base-harness contract.
+- Keep `opencode/` and `oc-harness/` YAML in step by hand; the second repeats the first except for `import_path`.
+
+## Tests
+
+None run these files. `test_subprocess_env.py` covers the host-side `run_batch` environment only.
 <!-- wiki:narrative:end -->

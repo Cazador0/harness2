@@ -22,5 +22,30 @@ Direct files: 3 · Recursive files: 4 · Recursive code files: 0
 | [`scoring.py.txt`](scoring.py.txt) | Text | 392 | 14895 |  |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`evaluation` holds three upstream LAB grader modules as frozen text: `judge.py.txt` (259 lines), `scoring.py.txt` (392) and `run_eval.py.txt` (330). They are the exact code that the LAB judge patch modifies. Tests apply the patch to these copies and grade a fake run offline.
+
+## How it works
+
+- `judge.py.txt` defines `Judge`, a provider-agnostic wrapper. It formats a prompt, sends it to Anthropic, OpenAI, Google GenAI or Mistral by model name, and parses a `verdict` of `pass` or `fail` plus `reasoning` against `_VERDICT_SCHEMA`.
+- `scoring.py.txt` reads agent deliverables (documents through pandas, pdfplumber and MarkItDown), grades each criterion with the judge on a thread pool, and returns rubric results (`CriterionResult`, `RubricResult`, `score_rubric`).
+- `run_eval.py.txt` validates `task.json` keys, resolves the task directory and writes `scores.json` for a run (`evaluate_run`).
+- The tests copy the folder to a temp directory, rename each `.txt` file to `.py`, run `git apply` for `harvey-labs-judge-vertex-anthropic.diff`, and execute only chosen definitions.
+
+## Key data structures
+
+`Judge` and `_VERDICT_SCHEMA` (judge), `CriterionResult` and `RubricResult` (scoring), `REQUIRED_TASK_KEYS` and `REQUIRED_CRITERION_KEYS` (run_eval).
+
+## Relationships
+
+Read by `tests/test_lab_judge_patch.py` and `tests/test_lab_nested_deliverables.py`. Hashes live in `../PROVENANCE.json`. The prompt template is in `prompts/`. Never imported as a package, since the `.txt` suffix keeps Python from importing it.
+
+## Extension points and gotchas
+
+Treat the files as read-only. Their top-level imports (`anthropic`, `openai`, `google.genai`, `mistralai`, `pandas`) are never run in the test environment, because `load_nodes` extracts only named classes, functions and constants.
+
+## Tests
+
+See the parent page: judge patch behaviour and nested deliverable loading are replayed against these three files.
 <!-- wiki:narrative:end -->

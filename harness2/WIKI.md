@@ -91,5 +91,42 @@ Direct files: 5 · Recursive files: 46 · Recursive code files: 46
 - Tests that import this folder: [`tests/test_jobbench_worker_failure.py`](../tests/test_jobbench_worker_failure.py), [`tests/test_lab_judge_patch.py`](../tests/test_lab_judge_patch.py), [`tests/test_lab_nested_deliverables.py`](../tests/test_lab_nested_deliverables.py), [`tests/test_proposer_failures.py`](../tests/test_proposer_failures.py), [`tests/test_proposer_session_errors.py`](../tests/test_proposer_session_errors.py), [`tests/test_requested_mode_resume.py`](../tests/test_requested_mode_resume.py), [`tests/test_stage_retry.py`](../tests/test_stage_retry.py), [`tests/test_subprocess_env.py`](../tests/test_subprocess_env.py), [`tests/test_task_input_identity.py`](../tests/test_task_input_identity.py), [`tests/test_workflow.py`](../tests/test_workflow.py), [`tests/test_zeus_harness_e2e.py`](../tests/test_zeus_harness_e2e.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The `harness2` package is the installable library behind the seven console scripts. This folder holds the cross-cutting modules: settings (`config.py`), dependency installation (`install.py`), readiness checks (`preflight.py`) and the offline demo (`demo.py`). The method lives in `core/`, agent frameworks in `substrate/`, benchmarks in `benchmarks/` and command entry points in `cli/`.
+
+## How it works
+
+- `config.py` runs `load_dotenv()` at import (line 64). It reads the local env file with `os.environ.setdefault`, so shell values win. It then derives models, Vertex URLs and dependency paths from `HARNESS2_*` and `GOOGLE_CLOUD_*` variables.
+- `install.py` backs `harness2-setup`. `clone` fetches a pinned commit with `git fetch --depth 1`. `patch` applies a diff from `third_party/patches` unless a reverse check shows it is already applied. `overlays` copies runner files into the LAB and WorkBuddy checkouts. `codex` installs the Codex binary and writes its `config.toml`. `download_jobbench` pulls the dataset from Hugging Face.
+- `preflight.check` returns a list of error strings. It checks the pinned revisions and patches, the OpenCode checkout with its `node_modules` and Bun, Google ADC login, and per-benchmark tools (Pandoc and Poppler for LAB, Docker for WorkBuddy). `require_ready` raises `ConfigError` with the list. `harness2` calls it before any paid run.
+- `demo.py` supplies `DemoAdapter` and `DemoProposer`. The adapter runs `scripts/summarize.py` from the harness on a CSV ledger, so edits change real output. The proposer scripts the edits and the selection.
+
+## Key data structures
+
+- `config.DEPENDENCY_PINS` and `DEPENDENCY_ORIGINS`: four upstream repositories pinned by commit.
+- `config.SCRUB_ENV`: 21 variable names removed from every agent subprocess. `scrub_env(keep=...)` returns the rest, and `provider_keys(model)` names the ones a provider may keep.
+- `install.PATCHES` and `install.RUNNERS`: patch and runner file names that `missing_runners` checks.
+
+## Algorithms and business logic
+
+- `config.env` treats a set but empty variable as unset.
+- `METHOD_VERSION = 2` enters the run identity that `run_sweep` writes to `config.json`.
+- `clone` refuses a checkout at another revision and refuses a non-empty directory with no `.git`.
+- `validate_models` demands provider/model syntax (a `/`) for the solver and improver, and `google-vertex` models need a project.
+- The demo's selector reads the CSV in the task source and picks the candidate whose total matches. That is a test double, so demo results say nothing about the real selector.
+
+## Relationships
+
+Depends on `core`, `substrate.opencode` and `third_party`. `cli/*` imports `config`, `install`, `preflight` and `demo`. External calls: `git`, `uv`, `npm`, `gcloud`, `docker`, Hugging Face. Files written: `dependencies/`, `runs/`, the Codex home config.
+
+## Extension points and gotchas
+
+- Add a benchmark by extending `install.PATCHES`, `install.overlays` and `preflight.check`, plus `cli/_common.py:make_adapter`.
+- `codex_config_error` reports a stale Codex config only when called; `setup` writes the file once.
+- `preflight.check` returns early with one message when third-party runners are absent.
+
+## Tests
+
+`test_env_example.py` replays the documented env setup. `test_subprocess_env.py` pins which variables reach agent subprocesses. `test_workflow.py` and the proposer tests drive `demo.py`. `install.py` and `preflight.py` have no direct test.
 <!-- wiki:narrative:end -->

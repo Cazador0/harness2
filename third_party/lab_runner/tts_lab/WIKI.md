@@ -39,5 +39,24 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`tts_lab` is a two-function module that gives the LAB Codex runner answer-free task data. Its docstring says the base model stays frozen and only the harness adapts. It ships only `config`, and nothing in the package reads `criteria` from a task, so a rubric cannot reach a proposer prompt.
+
+## How it works
+
+`config.py` (15 lines) defines `BENCH_ROOT` (`parents[2]` of the file, the LAB checkout root after overlay), `TASKS_DIR`, `task_json(task_id)` and `documents_dir(task_id)`. `task_json` loads `tasks/<id>/task.json` and removes the `criteria` key before returning. `__init__.py` declares `__all__ = ["config"]`.
+
+## Relationships
+
+Imported by `adapt_runs_cx/run_codex_lab.py` as `external.tts_lab.config`. Setup copies the folder to `external/tts_lab/` in the LAB checkout. `harness2/benchmarks/lab.py` has its own `_task_json` with the same stripping rule for the Python side.
+
+## Extension points and gotchas
+
+- The same `criteria` rule exists in two places (`tts_lab/config.py` and `lab.py:_task_json`). A change to one needs the other.
+- `BENCH_ROOT` relies on the overlay path. Run in place under `third_party/`, it points at the wrong directory.
+
+## Tests
+
+None.
 <!-- wiki:narrative:end -->

@@ -93,5 +93,43 @@ Direct files: 4 · Recursive files: 6 · Recursive code files: 6
 - Tests that import this folder: [`tests/test_jobbench_killed_rollout.py`](../../tests/test_jobbench_killed_rollout.py), [`tests/test_subprocess_env.py`](../../tests/test_subprocess_env.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`substrate` wraps the two agent frameworks that run solver rollouts: OpenCode (`opencode.py`, name `oc`) and Codex (`codex.py`, name `cx`). Each module owns three things: the editable surface of that framework (a `SurfaceSpec`), how a harness tree is staged for it, and how its event stream becomes the shared `[ACTION]` and `[OBSERVATION]` text. The benchmark adapters call it. The launcher that really starts a process belongs to the adapter.
+
+## How it works
+
+1. An adapter builds `OpencodeSubstrate(launcher=...)` or `CodexSubstrate(launcher=...)`.
+2. `materialise(tree_dir, spec, ctx)` copies the tree to a temp directory and returns an `Install` (staging dir, fingerprint, extras). OpenCode has three install modes, set by `BenchSpec.install_mode`: `workspace_agents_md` (JobBench), `home_dir_jinja` (WorkBuddy), `workspace_config` (LAB). Codex has one, `codex_root`, which copies `AGENTS.md`, `.agents`, `scripts`, `.codex`.
+3. `execute(task_ref, install, run_ids, timeout)` calls the launcher with a `RunRequest`. Without a launcher it raises.
+4. `read_trajectory` renders the stream: `opencode.render_events` for OpenCode JSONL and `codex.render_events` for `codex exec --json` or rollout files.
+5. `preflight()` checks the OpenCode checkout and Bun, or the Codex binary, endpoint settings and a TCP connect to the endpoint.
+
+## Key data structures
+
+- `base.Install`, `RunRequest`, `Launcher`, `Substrate` (a runtime-checkable protocol).
+- `OPENCODE_SURFACE`: always-on files `systemprompt.md`, `guardrails.md`, `LongTermMEMORY.md`, `tool_descriptions/tool_guidance.md`, capped at 24,000 characters; skills in `skills/`, plugins in `plugin/`, no hooks file.
+- `CODEX_SURFACE`: only `AGENTS.md`, capped at 8,000 characters (the CLI silently truncates at 32,768 bytes), skills in `.agents/skills`, hooks in `.codex/hooks.json` with ten allowed events, no plugins.
+
+## Algorithms and business logic
+
+- `assert_jinja_safe` (opencode.py:99) demands exactly one `{{ instruction }}` placeholder at the very end and no other brace pair. The template engine renders with StrictUndefined, so one stray brace kills the job before the trial.
+- `compose_prompt` joins the always-on files, a skill and subagent index and a scripts note into `_composed/prompt.j2`.
+- `run_env` builds `OPENCODE_PERMISSION` with `"*": "deny"` and an allow for the workspace, drops the `SCRUB_ENV` variables and sets the output ceiling to 64,000 tokens.
+- `exec_argv` for Codex passes `--dangerously-bypass-approvals-and-sandbox` and `--dangerously-bypass-hook-trust`, so editable hooks run and the sandbox is off.
+- Both renderers clip observations at `obs_trunc` and cap the whole text at `max_chars`, marked with a truncation line.
+
+## Relationships
+
+Imports `config`, `core.runmark`, `core.tree`. Used by `benchmarks/*`, `harness2/demo.py`, `preflight.py` and `experiment/scripts/export_prompt.py`. External: the OpenCode checkout run through Bun, the Codex binary under `dependencies/codex/dist`, `CODEX_HOME`, the `HARNESS2_CODEX_*` endpoint settings.
+
+## Extension points and gotchas
+
+- A third framework needs a module with a `SurfaceSpec`, the five protocol methods and a new `INSTALL_MODES` entry in `core/spec.py`.
+- Install modes are not interchangeable; changing one moves a benchmark's baseline.
+- `run_argv` and `exec_argv` are reference argv lists. The real launchers build their own.
+
+## Tests
+
+`test_subprocess_env.py` checks `run_env`, `exec_env` and the removed variable set. `test_proposer_session_errors.py` covers the OpenCode event format. `test_jobbench_*` and `test_lab_*` use both substrates through the adapters. `assert_jinja_safe`, `compose_prompt` and the Codex renderer have no direct test.
 <!-- wiki:narrative:end -->

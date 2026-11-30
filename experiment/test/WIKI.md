@@ -19,5 +19,31 @@ _None._
 | [`test_harness2_ml.ml`](test_harness2_ml.ml) | Other | 103 | 5320 |  |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`test` holds the OCaml regression suite for the Harness² prototype in `experiment/`. One executable, `test_harness2_ml.ml` (103 lines), checks the contracts the port enforces. `dune test` builds and runs it. It mirrors `tests/test_workflow.py` in the Python release.
+
+## How it works
+
+The file defines a tiny harness: `check name cond` prints `ok` or `FAIL` and counts failures, and `raises f` is true when `f` throws. Six groups run in order and the program exits 1 if any check failed:
+
+- `budget`: for both modes and k in 1, 2, 5 the plan has 4k unique rollout labels and 3k session labels. k=0 is refused. The ledger refuses a duplicate label, a label outside the plan and an early `close`.
+- `ids`: anonymous ids for `agg1..agg3` at task `ledger-1`, k=3 equal the Python release (`B agg1`, `C agg2`, `A agg3`). Id 26 is `AA`. The SHA-1 of "abc" matches the known vector.
+- `surface`: path classification (`systemprompt.md` is c1, `plugin/guard.ts` is c8, an uppercase script name or `../` path is off the surface), validation errors for a script that does not compile or a missing script, and the autotrigger repair of an untriggered skill.
+- `guards`: `Context.seal` accepts a clean directory and refuses an answer-key path, a grader verdict in a file and a verdict in a harness tree.
+- `demo_runs`: at k=1 the demo finishes both tasks with 14 executions and 16 proposer calls.
+- `jev_unwired`: with `HARNESS2_JEV_CMD` empty, the Jev channel fails cleanly and the task ends `partial`, keeping the budget.
+
+## Relationships
+
+Links the `harness2_ml` library (`experiment/src`). `dune` declares `(test (name test_harness2_ml) (libraries harness2_ml))`. It reads no external files; it creates temp directories with `Filename.temp_file`.
+
+## Extension points and gotchas
+
+- Add a check inside one of the six functions. The README says `dune test` runs 31 checks. A hand count of the source gives 29 at run time (25 `check` lines; the loop line runs 6 times and the failure branch at line 54 never runs). OCaml is not installed in this checkout, so neither number was run.
+- The Python parity script covers behaviour the unit checks do not: selection text, library files and ledger order.
+
+## Tests
+
+This folder is the test. It has no test of its own.
 <!-- wiki:narrative:end -->

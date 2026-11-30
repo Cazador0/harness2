@@ -46,5 +46,42 @@ _None._
 - Tests that import this folder: [`tests/test_file_editor.py`](../../../tests/test_file_editor.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`tools` holds `FileEditor`, a file-editing primitive meant to replace `sed` and heredoc edits in agent sessions. It replaces an exact string, rejects ambiguous matches and refuses an edit that breaks Python syntax. Nothing in the method imports it. It is available as a library and as the text `TOOL_GUIDANCE_EDITING` for a tool-guidance file.
+
+## How it works
+
+`replace_file_content` calls `FileEditor.replace_content(path, target_content, replacement_content, ...)` (file_editor.py):
+
+1. Read the file and check the optional 1-indexed `start_line` and `end_line`.
+2. Count matches of `target_content` inside that line range.
+3. Zero matches raises `TargetNotFoundError`. More than one raises `AmbiguousTargetError` unless `allow_multiple=True`.
+4. For a `.py` file, `ast.parse` the new text. A syntax error raises `SyntaxValidationError` and the file stays untouched.
+5. Write the new text to a temp file in the same directory and `replace` the target, which makes the write atomic.
+6. Return an `EditResult` (path, occurrences replaced, bytes written, line count).
+
+## Key data structures
+
+`EditResult` is a dataclass. Exceptions form a tree under `ReplacementError`: `AmbiguousTargetError`, `TargetNotFoundError`, `SyntaxValidationError`.
+
+## Algorithms and business logic
+
+- The range limits the search only. Text outside the range is preserved byte for byte.
+- Validation covers Python only. Other file types are written without a check.
+- `__init__.py` exports five names (`FileEditor`, `replace_file_content`, `ReplacementError`, `AmbiguousTargetError`, `SyntaxValidationError`). `TargetNotFoundError`, `EditResult` and `TOOL_GUIDANCE_EDITING` need a direct import from `file_editor`.
+
+## Relationships
+
+Imports only the standard library. Used by `tests/test_file_editor.py`. `scripts/setup-agent-harness.sh` runs that test file. No harness, adapter or prompt references the tool.
+
+## Extension points and gotchas
+
+- The temp file comes from `NamedTemporaryFile`, which creates mode 0600, so the target loses its original permission bits after a replace.
+- A failed `ast.parse` leaves nothing behind, but a crash between the temp write and `replace` leaves a stray temp file in the target directory.
+- The file is read as UTF-8 only.
+
+## Tests
+
+`tests/test_file_editor.py` has six tests: unique replacement, ambiguous target, line-range disambiguation, target not found, syntax rollback and `allow_multiple`. Permission handling and non-UTF-8 files are untested.
 <!-- wiki:narrative:end -->

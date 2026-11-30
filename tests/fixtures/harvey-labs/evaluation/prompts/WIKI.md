@@ -18,5 +18,23 @@ _None._
 | [`rubric_criterion.txt`](rubric_criterion.txt) | Text | 26 | 531 |  |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`prompts` holds the upstream LAB criterion prompt, `rubric_criterion.txt` (26 lines). The judge fills it for each rubric criterion and sends it to the grading model.
+
+## How it works
+
+The template has four slots: `{task_description}`, `{agent_output}`, `{criterion_title}` and `{match_criteria}`. It asks for PASS or FAIL against the criterion and demands a JSON reply with `"verdict": "pass" | "fail"` and a short `reasoning`. The doubled braces `{{` and `}}` around the JSON example are literal braces after `str.format`.
+
+## Relationships
+
+`evaluation/judge.py.txt` reads it from a `prompts` directory next to the module (`PROMPTS_DIR`). In the tests `PROMPTS_DIR` points at the restored copy of this folder. Its SHA-256 is recorded in `../../PROVENANCE.json`.
+
+## Extension points and gotchas
+
+Edit nothing. A changed byte fails the provenance check in `setUp` of both LAB patch tests. The file has no `.txt` double suffix because it was never Python.
+
+## Tests
+
+`test_lab_judge_patch.py` feeds it through `Judge` indirectly: each case supplies fenced verdict replies and checks the score written to `scores.json`.
 <!-- wiki:narrative:end -->
