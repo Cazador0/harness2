@@ -243,5 +243,5 @@ class BenchmarkManifest:
 | **Tool Surface** | `{len(self.harness.tools)} tools` | `{tools_str}` |
 | **Context Strategy** | `{self.harness.context_strategy.compaction_strategy}` | Max Turns: `{self.harness.context_strategy.max_history_turns or 'unlimited'}` |
 | **Step Budget** | `{self.harness.max_step_budget} steps` | Timeout: `{self.harness.timeout_seconds}s` (Recursion k=`{self.harness.recursion_k}`) |
-| **Benchmark Results** | **Score: {score_str}** | All-Pass: `{pass_str}` \| Evaluated: `{self.task_count} tasks` \| Cost: `{cost_str}` |
+| **Benchmark Results** | **Score: {score_str}** | All-Pass: `{pass_str}` \\| Evaluated: `{self.task_count} tasks` \\| Cost: `{cost_str}` |
 """

@@ -28,9 +28,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from harness2.core import context, library as library_store, selection
+from harness2.core import context, selection
+from harness2.core import library as library_store
 from harness2.core.spec import RunView
-from harness2.core.tree import SurfaceSpec
 from harness2.core.zeus_bridge import ZeusBridge, ZeusHit
 from harness2.demo import DemoAdapter, DemoProposer
 
@@ -157,6 +157,7 @@ class TestZeusHarnessE2E(unittest.TestCase):
                 evidence="Observed credit calculation fixed in candidate A probe.",
             )
 
+    @unittest.skipUnless(ZeusBridge().is_available(), "Zeus checkout not mounted at ZEUS_DIR")
     def test_e2e_benchmark_adaptation_cycle(self) -> None:
         """Measures full loop latency, memory efficiency, and invariant compliance."""
         start_time = time.perf_counter()
@@ -167,6 +168,8 @@ class TestZeusHarnessE2E(unittest.TestCase):
         t0 = time.perf_counter()
         hits = bridge.search("accounting calculation", k=1)
         search_duration = time.perf_counter() - t0
+        self.assertIsInstance(hits, list)
+        self.assertLess(search_duration, 5.0)
 
         total_duration = time.perf_counter() - start_time
         self.assertLess(total_duration, 10.0)
