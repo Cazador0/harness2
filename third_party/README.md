@@ -11,6 +11,9 @@ so setup works outside a source checkout.
 | `wb_runner/` | Tencent/workbuddy-bench |
 | `patches/` | Compatibility changes applied to the pinned upstream repositories |
 | `licenses/` | License copies covering those patches |
+| `adk-python/` | Git submodule (`Cazador0/adk-python`) — native editable `google-adk` |
+| `adk-python-community/` | Git submodule (`Cazador0/adk-python-community`) — native editable `google-adk-community` |
+| `adk-data-science/` | Git submodule (`Cazador0/adk-data-science`) — native editable `data-science` agent |
 
 Each runner retains its `LICENSE` and `PROVENANCE.md`. Research logic belongs in
 `harness2/core/`; benchmark interfaces belong in `harness2/benchmarks/`.

@@ -13,8 +13,11 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout repository and native ADK submodules
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -26,10 +29,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ocaml ocaml-dune
 
-      - name: Install Python package & dev tools
+      - name: Install Python package, native ADK submodules & dev tools
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[render,bridge]" pytest ruff
+          python -m pip install --upgrade pip uv
+          uv pip install --system \
+            -e ".[render,bridge,adk]" \
+            -e "./third_party/adk-python[db]" \
+            -e "./third_party/adk-python-community[hitl]" \
+            -e "./third_party/adk-data-science/python/agents/data-science" \
+            pytest pytest-asyncio pytest-mock ruff
 
       - name: Run Ruff lint
         run: ruff check harness2 tests scripts experiment/scripts
