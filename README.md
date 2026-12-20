@@ -47,6 +47,10 @@ task-level recursion budget brings further gains.
 The release supports **parallel and sequential recursion**, **OpenCode and
 Codex executors**, and **JobBench, LAB, and WorkBuddy-Bench**.
 
+> **New: a lightweight CLI.** [`lite/`](lite/README.md) packages the same loop as a small
+> `h2` command with offline sample tasks for job, legal and office/web/code work.
+> Try it with `cd lite && pip install -e . && h2 demo` (no model keys needed).
+
 ## Video overview
 
 https://github.com/user-attachments/assets/76b10548-b14b-4c8f-9aa5-a93662df4d56

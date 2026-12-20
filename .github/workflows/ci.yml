@@ -56,3 +56,23 @@ jobs:
 
       - name: Run Python <-> OCaml parity check
         run: python experiment/scripts/parity.py --k 1 2
+
+  lite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lite
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install harness2-lite
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check harness2_lite tests
+      - name: Test
+        run: pytest -q
+      - name: Offline demo
+        run: h2 demo -w "$RUNNER_TEMP/h2-demo"

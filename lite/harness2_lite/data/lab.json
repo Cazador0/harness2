@@ -1,0 +1,102 @@
+{
+  "note": "Offline sample tasks written for harness2-lite. They are not items from the upstream benchmark.",
+  "tasks": [
+    {
+      "id": "lab-nda-review",
+      "domain": "commercial-contracts",
+      "title": "NDA review against the playbook",
+      "prompt": "Review the NDA against the company playbook and save review.md.\nRequirements:\n- Identify the governing law\n- Check the confidentiality term length\nFlag risks for the business team.",
+      "files": {
+        "nda.md": "1. Governing law: State of Delaware.\n2. Confidentiality term: 2 years from disclosure.\n3. Liability: unlimited liability for any breach by the Recipient.\n",
+        "playbook.md": "Preferred confidentiality term: 3 years minimum.\nRisk: unlimited liability clauses must be escalated to the General Counsel.\n"
+      },
+      "deliverable": "review.md",
+      "rubric": [
+        {
+          "kind": "contains",
+          "terms": [
+            "Delaware"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "2 years"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "General Counsel"
+          ],
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "review.md",
+          "weight": 1
+        },
+        {
+          "kind": "llm",
+          "rubric": "The review recommends escalating the unlimited liability clause.",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "lab-termination-memo",
+      "domain": "employment",
+      "title": "Termination risk memo",
+      "prompt": "Draft a termination risk memo in memo.md.\nRequirements:\n- State the employee's notice period\n- Note the final paycheck deadline\nFlag risks.",
+      "files": {
+        "facts.md": "Employee: J. Alvarez, warehouse supervisor, 4 years of service.\nThe employee filed a safety complaint two weeks before the proposed termination date.\n",
+        "policy_handbook.md": "Notice period: 2 weeks for employees with more than 1 year of service.\nFinal paycheck deadline: within 72 hours of termination in this state.\nRisk: terminating soon after a safety complaint can support a retaliation claim.\n"
+      },
+      "deliverable": "memo.md",
+      "rubric": [
+        {
+          "kind": "contains",
+          "terms": [
+            "Notice period: 2 weeks"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "72 hours"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "retaliation"
+          ],
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "memo.md",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}
