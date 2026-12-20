@@ -1,0 +1,104 @@
+{
+  "note": "Offline sample tasks written for harness2-lite. They are not items from the upstream benchmark.",
+  "tasks": [
+    {
+      "id": "job-hr-onboarding",
+      "domain": "hr-specialist",
+      "title": "Onboarding plan for February hires",
+      "prompt": "You are an HR specialist. Prepare an onboarding plan for the new hires and save it as onboarding_plan.md.\nRequirements:\n- Report the total starting salary budget\n- State the laptop request lead time\nFlag risks before the start dates.",
+      "files": {
+        "new_hires.csv": "name,start_date,salary\nPatel,2026-02-02,72000\nLopez,2026-02-09,68000\nNguyen,2026-02-16,81000\n",
+        "policy.md": "Laptop request lead time: 10 business days before the start date.\nRisk: background checks for contractors can take up to 3 weeks, which may delay start dates.\n"
+      },
+      "deliverable": "onboarding_plan.md",
+      "rubric": [
+        {
+          "kind": "number",
+          "label": "Total salary",
+          "value": 221000.0,
+          "tol": 0.01,
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "10 business days"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "background checks"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "onboarding_plan.md",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "job-fin-variance",
+      "domain": "financial-analyst",
+      "title": "Q2 budget variance memo",
+      "prompt": "As a financial analyst, write a Q2 variance memo to variance_memo.md.\nRequirements:\n- Report total budget and total actual spend\n- Identify the largest overrun\nFlag risks for next quarter.",
+      "files": {
+        "budget.csv": "line_item,budget,actual\nCloud hosting,40000,46500\nContractors,25000,21000\nTravel,8000,9200\n",
+        "commentary.md": "Largest overrun: Cloud hosting exceeded budget by 6500 due to a traffic spike.\nRisk: the hosting contract auto-renews on June 30 at a higher rate unless cancelled.\n"
+      },
+      "deliverable": "variance_memo.md",
+      "rubric": [
+        {
+          "kind": "number",
+          "label": "Total budget",
+          "value": 73000.0,
+          "tol": 0.01,
+          "weight": 1
+        },
+        {
+          "kind": "number",
+          "label": "Total actual",
+          "value": 76700.0,
+          "tol": 0.01,
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Cloud hosting exceeded"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "auto-renews"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "variance_memo.md",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

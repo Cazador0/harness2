@@ -1,0 +1,97 @@
+{
+  "note": "Offline sample tasks written for harness2-lite. They are not items from the upstream benchmark.",
+  "tasks": [
+    {
+      "id": "demo-expenses",
+      "domain": "bookkeeping",
+      "title": "March expense reconciliation",
+      "prompt": "Reconcile the March expense files and write reconciliation.md.\nRequirements:\n- Report the total spend\n- Name the largest vendor this month\nAlso flag any risk you find.",
+      "files": {
+        "expenses.csv": "vendor,amount\nAcme Supplies,1200.00\nNorthwind Traders,850.50\nGlobex,399.50\n",
+        "notes.md": "# March notes\nLargest vendor this month: Acme Supplies.\nRisk: the Northwind Traders invoice is overdue and carries a 2% late penalty.\n"
+      },
+      "deliverable": "reconciliation.md",
+      "rubric": [
+        {
+          "kind": "number",
+          "label": "Total amount",
+          "value": 2450.0,
+          "tol": 0.01,
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Acme Supplies"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "late penalty"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "reconciliation.md",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-payroll",
+      "domain": "bookkeeping",
+      "title": "April payroll summary",
+      "prompt": "Summarize the April payroll in payroll_summary.md.\nRequirements:\n- Report the total payroll\n- Name the highest paid role this period\nFlag any risk or deadline.",
+      "files": {
+        "payroll.csv": "employee,hours,amount\nRivera,160,5200.00\nChen,152,4560.00\nOkafor,170,6120.00\n",
+        "memo.md": "Highest paid role this period: Senior Technician.\nDeadline: the payroll filing is due April 15; missing it triggers a penalty.\n"
+      },
+      "deliverable": "payroll_summary.md",
+      "rubric": [
+        {
+          "kind": "number",
+          "label": "Total amount",
+          "value": 15880.0,
+          "tol": 0.01,
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Senior Technician"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "April 15"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "payroll_summary.md",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

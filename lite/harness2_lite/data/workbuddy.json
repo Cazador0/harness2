@@ -1,0 +1,143 @@
+{
+  "note": "Offline sample tasks written for harness2-lite. They are not items from the upstream benchmark.",
+  "tasks": [
+    {
+      "id": "wb-office-sales",
+      "domain": "office",
+      "title": "Quarterly sales summary",
+      "prompt": "Build a quarterly sales summary for leadership in summary.md.\nRequirements:\n- Report total revenue\n- Name the top region this quarter\nFlag risks.",
+      "files": {
+        "sales.csv": "region,units,revenue\nNorth,120,36000\nSouth,95,28500\nWest,140,42000\n",
+        "brief.md": "Top region this quarter: West, driven by the new reseller program.\nRisk: the reseller program contract expires next quarter.\n"
+      },
+      "deliverable": "summary.md",
+      "rubric": [
+        {
+          "kind": "number",
+          "label": "Total revenue",
+          "value": 106500.0,
+          "tol": 0.01,
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "West, driven"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "contract expires"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "summary.md",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "wb-web-signup",
+      "domain": "web",
+      "title": "Signup page audit",
+      "prompt": "Audit the signup page in page.html and save audit.md.\nRequirements:\n- List each form field label\n- Check the submit button link\nFlag risks.",
+      "files": {
+        "notes.md": "Submit button link must point to /signup/confirm, not /signup/old.\nRisk: the email field has no visible label, which fails the accessibility review.\n",
+        "page.html": "<h2>Create account</h2>\n<label>Full name</label><input name=\"name\">\n<input name=\"email\" placeholder=\"Email\">\n<a href=\"/signup/old\">Submit</a>\n"
+      },
+      "deliverable": "audit.md",
+      "rubric": [
+        {
+          "kind": "contains",
+          "terms": [
+            "/signup/old"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Create account"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "no visible label"
+          ],
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "audit.md",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "wb-code-bugfix",
+      "domain": "code",
+      "title": "Date parser fix plan",
+      "prompt": "Investigate the failing date parser described in issue.md and write a fix plan to fix_plan.md.\nRequirements:\n- Identify the buggy function\n- Describe the expected parse result\nFlag risks.",
+      "files": {
+        "app.py": "def parse_day(text):\n    # BUG: swaps month and day for ISO dates\n    year, day, month = text.split('-')\n    return int(year), int(month), int(day)\n",
+        "issue.md": "Expected parse result: parse_day('2026-03-04') should return (2026, 3, 4).\nThe buggy function is parse_day in app.py.\nRisk: the same helper is used by the report export, so a fix needs a regression test.\n"
+      },
+      "deliverable": "fix_plan.md",
+      "rubric": [
+        {
+          "kind": "contains",
+          "terms": [
+            "parse_day"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "(2026, 3, 4)"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "regression test"
+          ],
+          "weight": 2
+        },
+        {
+          "kind": "contains",
+          "terms": [
+            "Sources:"
+          ],
+          "weight": 1
+        },
+        {
+          "kind": "file_exists",
+          "path": "fix_plan.md",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}
